@@ -1,0 +1,6 @@
+{
+  "name": "Blocos Mágicos",
+  "description": "Milo and Friends kids mini-game portal featuring Magic Blocks, Memory Match, Color Pop, and the Style Shop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
