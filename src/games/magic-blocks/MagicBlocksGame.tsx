@@ -19,10 +19,10 @@ import { GameBoard } from './GameBoard';
 import { getStarsForMoves, isBoxMatched, LEVELS, parseLevel, WORLDS } from './levels';
 import { LevelSelect } from './LevelSelect';
 import {
-  DIR_DELTAS,
   findNextHintDirection,
   findWalkPath,
   getDeadlockedBoxIds,
+  tryStepState,
 } from './solver';
 import { TitleScreen } from './TitleScreen';
 import { BoxEntity, Direction, Pos, UndoSnapshot } from './types';
@@ -149,67 +149,33 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
       if (won) return false;
       sound.unlock();
 
-      const delta = DIR_DELTAS[dir];
-      const nx = player.x + delta.x;
-      const ny = player.y + delta.y;
-
       setFacing(dir);
       setHintDir(null);
       setHintMessage(null);
 
-      if (
-        nx < 0 ||
-        ny < 0 ||
-        nx >= parsed.width ||
-        ny >= parsed.height ||
-        parsed.walls[ny][nx]
-      ) {
+      const step = tryStepState(parsed, player, boxes, dir);
+      if (!step.moved) {
         sound.playBump();
         setBumping(true);
         if (bumpTimerRef.current) window.clearTimeout(bumpTimerRef.current);
         bumpTimerRef.current = window.setTimeout(() => setBumping(false), 190);
+        if (step.reason === 'LOCKED') {
+          setHintMessage(t.magicBlocks.lockedBlockHint);
+        }
         return false;
       }
 
-      const boxIdx = boxes.findIndex((b) => b.x === nx && b.y === ny);
-      let nextBoxes = boxes;
-      let nextPushes = pushes;
+      const nextBoxes = step.boxes;
+      const nextPushes = step.pushed ? pushes + 1 : pushes;
 
-      if (boxIdx !== -1) {
-        const bx = nx + delta.x;
-        const by = ny + delta.y;
-        const blockedByWall =
-          bx < 0 ||
-          by < 0 ||
-          bx >= parsed.width ||
-          by >= parsed.height ||
-          parsed.walls[by][bx];
-        const blockedByBox = boxes.some((b) => b.x === bx && b.y === by);
-
-        if (blockedByWall || blockedByBox) {
-          sound.playBump();
-          setBumping(true);
-          if (bumpTimerRef.current) window.clearTimeout(bumpTimerRef.current);
-          bumpTimerRef.current = window.setTimeout(() => setBumping(false), 190);
-          return false;
-        }
-
-        const movedBox = boxes[boxIdx];
-        const wasOnTarget = isBoxMatched(parsed, movedBox);
-        const nowOnTarget = isBoxMatched(parsed, { ...movedBox, x: bx, y: by });
-
-        nextBoxes = boxes.map((b, i) => (i === boxIdx ? { ...b, x: bx, y: by } : b));
-        nextPushes = pushes + 1;
-
+      if (step.pushed) {
         setPushing(true);
         if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
         pushTimerRef.current = window.setTimeout(() => setPushing(false), 160);
 
-        if (nowOnTarget && !wasOnTarget) {
+        if (step.lockedNow) {
           sound.playTargetLock();
           onCelebrationBurst('sparkle');
-        } else if (wasOnTarget && !nowOnTarget) {
-          sound.playTargetLeave();
         } else {
           sound.playPush();
         }
@@ -228,7 +194,7 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
           facing,
         },
       ]);
-      setPlayer({ x: nx, y: ny });
+      setPlayer(step.player);
       setBoxes(nextBoxes);
       setMoves(nextMoves);
       setPushes(nextPushes);
@@ -249,7 +215,7 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
 
       return true;
     },
-    [won, player, parsed, boxes, pushes, moves, facing, level, clearTimers, onCelebrationBurst, onLevelComplete]
+    [won, player, parsed, boxes, pushes, moves, facing, level, clearTimers, onCelebrationBurst, onLevelComplete, t.magicBlocks.lockedBlockHint]
   );
 
   const attemptMoveRef = useRef(attemptMove);

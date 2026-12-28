@@ -15,14 +15,58 @@ export const MEMORY_ICON_POOL: MemoryCardIcon[] = [
   'balloon',
 ];
 
-export const MEMORY_STAGES: MemoryStageDef[] = [
-  { id: 1, name: 'Sunny Cards', cols: 3, rows: 2, pairs: 3, par3: 5, par2: 7 },
-  { id: 2, name: 'Meadow Pairs', cols: 4, rows: 2, pairs: 4, par3: 7, par2: 10 },
-  { id: 3, name: 'Picnic Blanket', cols: 4, rows: 3, pairs: 6, par3: 10, par2: 14 },
-  { id: 4, name: 'Forest Friends', cols: 4, rows: 3, pairs: 6, par3: 9, par2: 12 },
-  { id: 5, name: 'Rainbow Deck', cols: 4, rows: 4, pairs: 8, par3: 14, par2: 19 },
-  { id: 6, name: 'Fox Master', cols: 4, rows: 4, pairs: 8, par3: 12, par2: 16 },
+// 60 progressive stages (10 chapters × 6 stages).
+// Every stage guarantees cols * rows === pairs * 2, pairs <= MEMORY_ICON_POOL.length (12),
+// and par3 >= pairs (exact theoretical minimum flips is `pairs`).
+const MEMORY_CHAPTER_META: {
+  name: string;
+  cols: number;
+  rows: number;
+  pairs: number;
+  par3Base: number;
+  par2Base: number;
+}[] = [
+  { name: 'Sunny Cards', cols: 3, rows: 2, pairs: 3, par3Base: 5, par2Base: 7 },
+  { name: 'Meadow Pairs', cols: 4, rows: 2, pairs: 4, par3Base: 7, par2Base: 10 },
+  { name: 'Picnic Blanket', cols: 4, rows: 3, pairs: 6, par3Base: 11, par2Base: 15 },
+  { name: 'Forest Friends', cols: 4, rows: 3, pairs: 6, par3Base: 9, par2Base: 13 },
+  { name: 'Rainbow Deck', cols: 4, rows: 4, pairs: 8, par3Base: 15, par2Base: 20 },
+  { name: 'Berry Garden', cols: 4, rows: 4, pairs: 8, par3Base: 13, par2Base: 18 },
+  { name: 'Cloud Library', cols: 4, rows: 5, pairs: 10, par3Base: 19, par2Base: 25 },
+  { name: 'Lantern Tales', cols: 4, rows: 5, pairs: 10, par3Base: 16, par2Base: 22 },
+  { name: 'Crystal Archive', cols: 4, rows: 6, pairs: 12, par3Base: 23, par2Base: 30 },
+  { name: 'Fox Master', cols: 4, rows: 6, pairs: 12, par3Base: 19, par2Base: 26 },
 ];
+
+const MEMORY_STAGE_SUFFIXES = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+const ORIGINAL_STAGE_NAMES: Record<number, string> = {
+  1: 'Sunny Cards',
+  2: 'Meadow Pairs',
+  3: 'Picnic Blanket',
+  4: 'Forest Friends',
+  5: 'Rainbow Deck',
+  6: 'Fox Master',
+};
+
+export const MEMORY_STAGES: MemoryStageDef[] = Array.from({ length: 60 }, (_, idx) => {
+  const id = idx + 1;
+  const chIdx = Math.floor(idx / 6);
+  const step = idx % 6;
+  const meta = MEMORY_CHAPTER_META[chIdx];
+  const tighten = Math.floor(step / 2); // 0, 0, 1, 1, 2, 2
+  const par3 = Math.max(meta.pairs, meta.par3Base - tighten);
+  const par2 = Math.max(par3 + 1, meta.par2Base - tighten);
+  return {
+    id,
+    name: ORIGINAL_STAGE_NAMES[id] ?? `${meta.name} ${MEMORY_STAGE_SUFFIXES[step]}`,
+    cols: meta.cols,
+    rows: meta.rows,
+    pairs: meta.pairs,
+    par3,
+    par2,
+  };
+});
 
 export const MEMORY_MAX_STARS = MEMORY_STAGES.length * 3;
 

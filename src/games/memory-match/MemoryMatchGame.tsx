@@ -28,6 +28,7 @@ import {
 import { MemoryCard, MemoryStageDef } from './types';
 
 const MEMORY_ART_URL = '/src/assets/images/card_memory_match_pip_1798420298868.jpg';
+const ROMAN_STEPS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 interface MemoryMatchGameProps {
   starsByStage: Record<number, number>;
@@ -205,7 +206,12 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
   }, [startStage, stage]);
 
   const isLastStage = stage.id >= MEMORY_STAGES.length;
-  const stageName = (s: MemoryStageDef) => t.memoryMatch.stages[s.id] || s.name;
+  const stageName = (s: MemoryStageDef) => {
+    if (t.memoryMatch.stages[s.id]) return t.memoryMatch.stages[s.id];
+    const ch = Math.floor((s.id - 1) / 6);
+    const step = (s.id - 1) % 6;
+    return `${t.memoryMatch.chapters[ch] || s.name} ${ROMAN_STEPS[step]}`;
+  };
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden">
@@ -294,9 +300,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       </header>
 
       {view === 'STAGES' && (
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 overflow-y-auto px-4 py-4">
-          <section className="flex flex-col items-center gap-4 rounded-[32px] border-2 border-white/90 bg-white/85 p-4 shadow-[0_10px_24px_rgba(124,45,18,0.12)] sm:flex-row sm:p-6">
-            <div className="relative h-28 w-36 shrink-0 overflow-hidden rounded-3xl border-3 border-[#fdba74] bg-[#ffedd5] sm:h-32 sm:w-44">
+        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+          <section className="flex shrink-0 flex-col items-center gap-4 rounded-[32px] border-2 border-white/90 bg-white/85 p-4 shadow-[0_10px_24px_rgba(124,45,18,0.12)] sm:flex-row sm:p-5">
+            <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-3xl border-3 border-[#fdba74] bg-[#ffedd5] sm:h-28 sm:w-40">
               {!artFailed ? (
                 <img
                   src={MEMORY_ART_URL}
@@ -341,51 +347,84 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
             </div>
           </section>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {MEMORY_STAGES.map((s) => {
-              const earned = starsByStage[s.id] || 0;
-              const best = bestMovesByStage[s.id];
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    sound.unlock();
-                    sound.playClick();
-                    startStage(s);
-                  }}
-                  className="toy-btn flex flex-col items-center justify-between rounded-[26px] border-2 border-[#fdba74] bg-white/95 p-4 text-center shadow-[0_6px_0_#ea9a53]"
-                >
-                  <div>
-                    <p className="text-xs font-extrabold text-[#9a3412] tabular-nums">
-                      {s.id} · {s.cols}×{s.rows}
-                    </p>
-                    <h3 className="mt-0.5 font-display text-lg font-bold text-[#7c2d12]">
-                      {stageName(s)}
-                    </h3>
-                  </div>
+          <div className="flex flex-col gap-4 pb-4">
+            {Array.from({ length: Math.ceil(MEMORY_STAGES.length / 6) }).map(
+              (_, chIdx) => {
+                const chapterStages = MEMORY_STAGES.slice(
+                  chIdx * 6,
+                  chIdx * 6 + 6
+                );
+                const chapterStars = chapterStages.reduce(
+                  (sum, s) => sum + (starsByStage[s.id] || 0),
+                  0
+                );
+                const chapterTitle =
+                  t.memoryMatch.chapters[chIdx] || `Chapter ${chIdx + 1}`;
+                const sample = chapterStages[0];
 
-                  <div className="my-2.5 flex items-center gap-1">
-                    {[1, 2, 3].map((idx) => (
-                      <Star
-                        key={idx}
-                        className={`h-6 w-6 ${
-                          idx <= earned
-                            ? 'fill-[#fbbf24] text-[#b45309]'
-                            : 'fill-[#f1e6dc] text-[#d6c2b0]'
-                        }`}
-                      />
-                    ))}
-                  </div>
+                return (
+                  <section
+                    key={chIdx}
+                    className="rounded-3xl border-2 border-white/85 bg-white/82 p-3.5 shadow-[0_8px_20px_rgba(124,45,18,0.1)] backdrop-blur-sm sm:p-5"
+                  >
+                    <div className="mb-3 flex items-baseline justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-xl font-bold text-[#7c2d12]">
+                          {chIdx + 1}. {chapterTitle}
+                        </h3>
+                        <p className="text-[11px] font-bold text-[#9a3412] tabular-nums">
+                          {sample.id}–{chapterStages[chapterStages.length - 1].id} · {sample.cols}×{sample.rows}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 text-sm font-extrabold text-[#785100] tabular-nums">
+                        <Star className="h-4 w-4 fill-[#fbbf24] text-[#b45309]" />
+                        <span>
+                          {chapterStars} / {chapterStages.length * 3}
+                        </span>
+                      </div>
+                    </div>
 
-                  <p className="text-[11px] font-extrabold text-[#7c5338] tabular-nums">
-                    {best !== undefined
-                      ? fmt(t.memoryMatch.bestFlips, { best, par3: s.par3 })
-                      : fmt(t.memoryMatch.goalFlips, { par3: s.par3 })}
-                  </p>
-                </button>
-              );
-            })}
+                    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3">
+                      {chapterStages.map((s) => {
+                        const earned = starsByStage[s.id] || 0;
+                        const best = bestMovesByStage[s.id];
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              sound.unlock();
+                              sound.playClick();
+                              startStage(s);
+                            }}
+                            className="toy-btn flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#fdba74] bg-white p-2 text-center shadow-[0_4px_0_#ea9a53]"
+                          >
+                            <span className="font-display text-xl font-bold leading-none text-[#7c2d12] tabular-nums">
+                              {s.id}
+                            </span>
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3].map((idx) => (
+                                <Star
+                                  key={idx}
+                                  className={`h-3.5 w-3.5 ${
+                                    idx <= earned
+                                      ? 'fill-[#fbbf24] text-[#b45309]'
+                                      : 'fill-[#f1e6dc] text-[#d6c2b0]'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="max-w-full truncate text-[10px] font-extrabold text-[#7c5338] tabular-nums">
+                              {best !== undefined ? `${best} ${t.common.flips}` : `3★ ${s.par3}`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              }
+            )}
           </div>
         </main>
       )}
@@ -405,7 +444,13 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
             </div>
 
             <div
-              className="grid w-full max-w-[440px] gap-2 rounded-[28px] border-3 border-[#fdba74] bg-[#fff7ed]/90 p-3 shadow-[0_10px_0_#ea9a53,0_16px_30px_rgba(124,45,18,0.16)] sm:gap-3 sm:p-4"
+              className={`grid w-full gap-1.5 rounded-[28px] border-3 border-[#fdba74] bg-[#fff7ed]/90 p-2.5 shadow-[0_10px_0_#ea9a53,0_16px_30px_rgba(124,45,18,0.16)] sm:gap-2.5 sm:p-4 ${
+                stage.rows >= 6
+                  ? 'max-w-[330px] sm:max-w-[360px]'
+                  : stage.rows >= 5
+                    ? 'max-w-[370px] sm:max-w-[400px]'
+                    : 'max-w-[440px]'
+              }`}
               style={{
                 gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
               }}
@@ -424,7 +469,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                         ? fmt(t.memoryMatch.namedCard, { icon: card.icon })
                         : t.memoryMatch.hiddenCard
                     }
-                    className="memory-card-perspective aspect-square w-full min-h-[56px] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b] rounded-2xl"
+                    className={`memory-card-perspective aspect-square w-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b] rounded-2xl ${
+                      stage.rows >= 6 ? 'min-h-[46px]' : 'min-h-[56px]'
+                    }`}
                   >
                     <div
                       className={`memory-card-inner ${faceUp ? 'is-flipped' : ''}`}

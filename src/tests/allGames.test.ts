@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyPopCluster,
+  canReshuffleForPair,
   COLOR_POP_MAX_STARS,
+  COLOR_POP_PALETTE,
   COLOR_POP_STAGES,
   countTiles,
   createColorPopBoard,
@@ -15,8 +17,22 @@ import {
   shuffleBoardPlayable,
 } from '../games/color-pop/colorPopLogic';
 import { ColorPopTile } from '../games/color-pop/types';
-import { getStarsForMoves, LEVELS, parseLevel, TOTAL_POSSIBLE_STARS } from '../games/magic-blocks/levels';
-import { findNextHintDirection, getDeadlockedBoxIds } from '../games/magic-blocks/solver';
+import {
+  getStarsForMoves,
+  isBoxMatched,
+  LEVELS,
+  parseLevel,
+  TOTAL_POSSIBLE_STARS,
+  WORLDS,
+} from '../games/magic-blocks/levels';
+import {
+  findNextHintDirection,
+  findWalkPath,
+  getDeadlockedBoxIds,
+  isBoxLocked,
+  solveLevelOptimalMoves,
+  tryStepState,
+} from '../games/magic-blocks/solver';
 import {
   areCardsMatching,
   canFlipCard,
@@ -24,6 +40,7 @@ import {
   findHintPairIds,
   getMemoryStarsForMoves,
   isMemoryComplete,
+  MEMORY_ICON_POOL,
   MEMORY_MAX_STARS,
   MEMORY_STAGES,
 } from '../games/memory-match/memoryLogic';
@@ -62,17 +79,25 @@ function makeTile(id: number, color: ColorPopTile['color']): ColorPopTile {
 }
 
 /* ==================== 1. MAGIC BLOCKS TESTS ==================== */
-test('Magic Blocks: all 30 levels parse cleanly with matching box/target counts and valid pars', () => {
-  assert.equal(LEVELS.length, 30);
-  assert.equal(TOTAL_POSSIBLE_STARS, 90);
+test('Magic Blocks: all 60 levels and 10 worlds parse cleanly with valid pars and no start deadlocks', () => {
+  assert.equal(WORLDS.length, 10);
+  assert.equal(LEVELS.length, 60);
+  assert.equal(TOTAL_POSSIBLE_STARS, 180);
 
-  for (const level of LEVELS) {
+  LEVELS.forEach((level, idx) => {
+    assert.equal(level.id, idx + 1, 'Level IDs must be sequential 1..60');
+    assert.ok(level.world >= 0 && level.world <= 9);
+
     const parsed = parseLevel(level);
     assert.ok(parsed.totalTargets > 0, `Level ${level.id} must have targets`);
     assert.equal(
       parsed.boxesStart.length,
       parsed.totalTargets,
       `Level ${level.id} boxes must match targets`
+    );
+    assert.ok(
+      level.optimalMoves > 0 && level.optimalMoves <= level.par3,
+      `Level ${level.id} optimalMoves (${level.optimalMoves}) must be <= par3 (${level.par3})`
     );
     assert.ok(
       level.par3 <= level.par2,
@@ -82,40 +107,168 @@ test('Magic Blocks: all 30 levels parse cleanly with matching box/target counts 
     assert.equal(getStarsForMoves(level, level.par2), 2);
     assert.equal(getStarsForMoves(level, level.par2 + 50), 1);
 
-    // Deadlock check runs cleanly at start state
     const dead = getDeadlockedBoxIds(parsed, parsed.boxesStart);
     assert.equal(
       dead.size,
       0,
       `Level ${level.id} should not start with deadlocked blocks`
     );
+  });
+});
+
+test('Magic Blocks: target-lock rule prevents moving blocks once placed on matching objective', () => {
+  // Classic level: push box right onto target '.', then attempt to push it further right off target
+  const classicParsed = parseLevel({
+    id: 901,
+    name: 'Lock Test',
+    world: 0,
+    optimalMoves: 1,
+    par3: 2,
+    par2: 4,
+    map: [
+      '#######',
+      '#@$ . #',
+      '#     #',
+      '#######',
+    ],
+  });
+
+  // Push once right -> lands on empty floor (not locked)
+  const step1 = tryStepState(classicParsed, classicParsed.playerStart, classicParsed.boxesStart, 'RIGHT');
+  assert.equal(step1.moved, true);
+  assert.equal(step1.pushed, true);
+  assert.equal(step1.lockedNow, false);
+  assert.equal(isBoxLocked(classicParsed, step1.boxes[0]), false);
+
+  // Push right again -> lands on '.' target and locks!
+  const step2 = tryStepState(classicParsed, step1.player, step1.boxes, 'RIGHT');
+  assert.equal(step2.moved, true);
+  assert.equal(step2.pushed, true);
+  assert.equal(step2.lockedNow, true);
+  assert.equal(isBoxLocked(classicParsed, step2.boxes[0]), true);
+  assert.equal(isBoxMatched(classicParsed, step2.boxes[0]), true);
+
+  // Attempt to push the locked block off the target -> BLOCKED with reason LOCKED!
+  const step3 = tryStepState(classicParsed, step2.player, step2.boxes, 'RIGHT');
+  assert.equal(step3.moved, false);
+  assert.equal(step3.reason, 'LOCKED');
+  assert.deepEqual(step3.player, step2.player);
+  assert.deepEqual(step3.boxes, step2.boxes);
+
+  // Also test colorMatch: pushing block A onto WRONG target b must NOT lock!
+  const colorParsed = parseLevel({
+    id: 902,
+    name: 'Color Lock Test',
+    world: 3,
+    colorMatch: true,
+    optimalMoves: 2,
+    par3: 4,
+    par2: 6,
+    map: [
+      '#######',
+      '#@Ab a#',
+      '#  B  #',
+      '#######',
+    ],
+  });
+  const blockA = colorParsed.boxesStart.find((b) => b.variant === 'star')!;
+  const pushedWrong = tryStepState(
+    colorParsed,
+    colorParsed.playerStart,
+    colorParsed.boxesStart,
+    'RIGHT'
+  );
+  assert.equal(pushedWrong.moved, true);
+  assert.equal(pushedWrong.lockedNow, false, 'Wrong-color target must NOT lock block');
+  assert.equal(
+    isBoxLocked(
+      colorParsed,
+      pushedWrong.boxes.find((b) => b.id === blockA.id)!
+    ),
+    false
+  );
+
+  // And moving block A right again OFF wrong target b is allowed!
+  const pushOffWrong = tryStepState(
+    colorParsed,
+    pushedWrong.player,
+    pushedWrong.boxes,
+    'RIGHT'
+  );
+  assert.equal(pushOffWrong.moved, true);
+  assert.equal(pushOffWrong.pushed, true);
+
+  // Pushing into a wall returns WALL
+  const wallHit = tryStepState(classicParsed, classicParsed.playerStart, classicParsed.boxesStart, 'LEFT');
+  assert.equal(wallHit.moved, false);
+  assert.equal(wallHit.reason, 'WALL');
+});
+
+test('Magic Blocks: all 60 levels are mathematically solvable WITH target-locking enabled', () => {
+  const validDirs = new Set(['UP', 'DOWN', 'LEFT', 'RIGHT']);
+  for (const level of LEVELS) {
+    const parsed = parseLevel(level);
+    const opt = solveLevelOptimalMoves(parsed, 180000);
+    assert.ok(
+      opt !== null && opt > 0,
+      `Level ${level.id} (${level.name}) must be solvable under target-lock rule`
+    );
+    assert.equal(
+      opt,
+      level.optimalMoves,
+      `Level ${level.id} (${level.name}) optimal moves mismatch (got ${opt}, expected ${level.optimalMoves})`
+    );
+    assert.ok(opt <= level.par3, `Level ${level.id} par3 must allow optimal solution`);
+  }
+
+  // Spot-check hint direction returns valid direction across all 10 worlds
+  for (let world = 0; world < 10; world++) {
+    const sample = LEVELS.find((l) => l.world === world)!;
+    const parsed = parseLevel(sample);
+    const dir = findNextHintDirection(parsed, parsed.playerStart, parsed.boxesStart);
+    assert.ok(dir && validDirs.has(dir), `World ${world} sample hint must be valid`);
   }
 });
 
-test('Magic Blocks: BFS solver solves starter, beach, forest, rainbow, and starlight levels', () => {
-  const sampleIds = [1, 7, 13, 19, 25];
-  const validDirs = new Set(['UP', 'DOWN', 'LEFT', 'RIGHT']);
-  for (const id of sampleIds) {
-    const level = LEVELS.find((l) => l.id === id);
-    assert.ok(level, `Expected level ${id}`);
-    const parsed = parseLevel(level);
-    const dir = findNextHintDirection(parsed, parsed.playerStart, parsed.boxesStart);
-    assert.ok(dir && validDirs.has(dir), `Level ${id} must return a valid BFS hint direction`);
-  }
+test('Magic Blocks: findWalkPath routes around walls and locked blocks', () => {
+  const parsed = parseLevel(LEVELS[0]);
+  const path = findWalkPath(parsed, parsed.playerStart, parsed.boxesStart, { x: 4, y: 1 });
+  assert.ok(path && path.length > 0);
+  // Cannot walk onto a wall or box
+  assert.equal(findWalkPath(parsed, parsed.playerStart, parsed.boxesStart, { x: 0, y: 0 }), null);
+  assert.equal(
+    findWalkPath(parsed, parsed.playerStart, parsed.boxesStart, {
+      x: parsed.boxesStart[0].x,
+      y: parsed.boxesStart[0].y,
+    }),
+    null
+  );
+  // Same tile returns null
+  assert.equal(
+    findWalkPath(parsed, parsed.playerStart, parsed.boxesStart, parsed.playerStart),
+    null
+  );
 });
 
 /* ==================== 2. MEMORY MATCH TESTS ==================== */
-test('Memory Match: every stage creates exact pairs and validates flip/match rules', () => {
-  assert.equal(MEMORY_STAGES.length, 6);
-  assert.equal(MEMORY_MAX_STARS, 18);
+test('Memory Match: all 60 stages are mathematically valid with achievable 3-star goals', () => {
+  assert.equal(MEMORY_STAGES.length, 60);
+  assert.equal(MEMORY_MAX_STARS, 180);
 
   const rng = makeSeededRng(42);
-  for (const stage of MEMORY_STAGES) {
+  MEMORY_STAGES.forEach((stage, idx) => {
+    assert.equal(stage.id, idx + 1, 'Stage IDs must be sequential 1..60');
+    assert.ok(stage.pairs <= MEMORY_ICON_POOL.length, `Stage ${stage.id} exceeds icon pool`);
+    assert.equal(stage.pairs * 2, stage.cols * stage.rows);
+    assert.ok(
+      stage.par3 >= stage.pairs,
+      `Stage ${stage.id} par3 (${stage.par3}) must be >= pairs (${stage.pairs})`
+    );
+    assert.ok(stage.par3 < stage.par2, `Stage ${stage.id} par3 must be < par2`);
+
     const deck = createMemoryDeck(stage, rng);
     assert.equal(deck.length, stage.pairs * 2);
-    assert.equal(deck.length, stage.cols * stage.rows);
 
-    // Verify every pairId appears exactly twice
     const counts = new Map<string, number>();
     for (const card of deck) {
       counts.set(card.pairId, (counts.get(card.pairId) || 0) + 1);
@@ -125,7 +278,7 @@ test('Memory Match: every stage creates exact pairs and validates flip/match rul
       assert.equal(c, 2);
     }
 
-    // Flipping guard
+    // Flip guards
     assert.equal(canFlipCard(deck, [], deck[0].id, false), true);
     assert.equal(canFlipCard(deck, [deck[0].id], deck[0].id, false), false);
     assert.equal(canFlipCard(deck, [deck[0].id, deck[1].id], deck[2].id, false), false);
@@ -146,37 +299,52 @@ test('Memory Match: every stage creates exact pairs and validates flip/match rul
     assert.equal(getMemoryStarsForMoves(stage, stage.par2), 2);
     assert.equal(getMemoryStarsForMoves(stage, stage.par2 + 10), 1);
 
-    // Simulate clearing all cards
+    // Cleared deck
     const cleared = deck.map((c) => ({ ...c, matched: true }));
     assert.equal(isMemoryComplete(cleared), true);
     assert.equal(findHintPairIds(cleared), null);
+  });
+});
+
+test('Memory Match: decks include Milo, Pip, and Luna friend cards', () => {
+  for (const stage of [MEMORY_STAGES[0], MEMORY_STAGES[29], MEMORY_STAGES[59]]) {
+    const deck = createMemoryDeck(stage, makeSeededRng(stage.id + 7));
+    const icons = new Set(deck.map((c) => c.icon));
+    assert.ok(icons.has('pip'));
+    assert.ok(icons.has('milo'));
+    assert.ok(icons.has('luna'));
   }
 });
 
-test('Memory Match: stage 1 includes Milo, Pip, and Luna friend cards', () => {
-  const deck = createMemoryDeck(MEMORY_STAGES[0], makeSeededRng(7));
-  const icons = new Set(deck.map((c) => c.icon));
-  assert.ok(icons.has('pip'));
-  assert.ok(icons.has('milo'));
-  assert.ok(icons.has('luna'));
-});
-
 /* ==================== 3. COLOR POP TESTS ==================== */
-test('Color Pop: all 6 stages generate playable boards and targets are reachable', () => {
-  assert.equal(COLOR_POP_STAGES.length, 6);
-  assert.equal(COLOR_POP_MAX_STARS, 18);
+test('Color Pop: all 60 stages generate playable boards and targets are reachable', () => {
+  assert.equal(COLOR_POP_STAGES.length, 60);
+  assert.equal(COLOR_POP_MAX_STARS, 180);
 
   const rng = makeSeededRng(1234);
-  for (const stage of COLOR_POP_STAGES) {
-    assert.ok(stage.targetScore < stage.par2 && stage.par2 < stage.par3);
+  COLOR_POP_STAGES.forEach((stage, idx) => {
+    assert.equal(stage.id, idx + 1, 'Stage IDs must be sequential 1..60');
+    assert.ok(stage.colorCount >= 2 && stage.colorCount <= COLOR_POP_PALETTE.length);
+    assert.ok(
+      stage.targetScore < stage.par2 && stage.par2 < stage.par3,
+      `Stage ${stage.id} must satisfy targetScore < par2 < par3`
+    );
+
     const board = createColorPopBoard(stage, rng);
     assert.equal(board.length, stage.rows);
     assert.equal(board[0].length, stage.cols);
     assert.equal(hasValidMove(board), true, `Stage ${stage.id} must start playable`);
 
+    // Confirm hint finds the true largest playable cluster
+    const hintCluster = findLargestCluster(board);
+    assert.ok(hintCluster.length >= 2, `Stage ${stage.id} hint cluster must be >= 2`);
+    const allClusters = findAllClusters(board);
+    const maxLen = Math.max(...allClusters.map((c) => c.length));
+    assert.equal(hintCluster.length, maxLen);
+
     // Simulate greedy play to confirm targetScore is genuinely achievable
     let bestScore = 0;
-    for (let trial = 0; trial < 10; trial += 1) {
+    for (let trial = 0; trial < 12; trial += 1) {
       let curBoard = createColorPopBoard(stage, rng);
       let score = 0;
       for (let m = 0; m < stage.moves; m += 1) {
@@ -197,10 +365,10 @@ test('Color Pop: all 6 stages generate playable boards and targets are reachable
       bestScore >= stage.targetScore,
       `Stage ${stage.id} (${stage.name}) greedy best ${bestScore} should beat target ${stage.targetScore}`
     );
-  }
+  });
 });
 
-test('Color Pop: cluster BFS, gravity drop, column compaction, and deadlock shuffle', () => {
+test('Color Pop: cluster BFS, gravity drop, column compaction, singleton guard, and deadlock shuffle', () => {
   const board: (ColorPopTile | null)[][] = [
     [makeTile(1, 'red'), makeTile(2, 'blue'), makeTile(3, 'yellow')],
     [makeTile(4, 'red'), makeTile(5, 'blue'), makeTile(6, 'green')],
@@ -211,6 +379,11 @@ test('Color Pop: cluster BFS, gravity drop, column compaction, and deadlock shuf
   const blueCluster = findConnectedCluster(board, 0, 1);
   assert.equal(blueCluster.length, 3);
   assert.equal(scoreForClusterSize(3), 9);
+  assert.equal(scoreForClusterSize(1), 0);
+
+  // Out-of-bounds returns empty
+  assert.deepEqual(findConnectedCluster(board, -1, 0), []);
+  assert.deepEqual(findConnectedCluster(board, 99, 0), []);
 
   // Singleton cannot pop
   const single = findConnectedCluster(board, 2, 0);
@@ -224,7 +397,6 @@ test('Color Pop: cluster BFS, gravity drop, column compaction, and deadlock shuf
   assert.equal(compacted.poppedCount, 3);
   assert.equal(compacted.scoreGain, 9);
   assert.equal(countTiles(compacted.board), 6);
-  // Third column must now be empty because it slid left into column 1
   assert.equal(compacted.board[2][2], null);
   assert.equal(compacted.board[2][1]?.color, 'red');
   assert.equal(compacted.board[1][1]?.color, 'green');
@@ -237,10 +409,18 @@ test('Color Pop: cluster BFS, gravity drop, column compaction, and deadlock shuf
   ];
   assert.equal(hasValidMove(deadBoard), false);
   assert.equal(findAllClusters(deadBoard).length, 0);
+  assert.equal(canReshuffleForPair(deadBoard), true);
 
   const reshuffled = shuffleBoardPlayable(deadBoard, makeSeededRng(99));
   assert.equal(countTiles(reshuffled), 4);
   assert.equal(hasValidMove(reshuffled), true);
+
+  // Board with all unique colors cannot reshuffle into a pair
+  const uniqueBoard: (ColorPopTile | null)[][] = [
+    [makeTile(20, 'red'), makeTile(21, 'blue')],
+    [makeTile(22, 'yellow'), makeTile(23, 'green')],
+  ];
+  assert.equal(canReshuffleForPair(uniqueBoard), false);
 
   // Star thresholds
   const s1 = COLOR_POP_STAGES[0];
@@ -257,7 +437,6 @@ test('Style Shop & Friends: catalog integrity and shared Milo/Pip/Luna outfit de
     ['milo', 'pip', 'luna']
   );
 
-  // All shop item IDs must be unique and non-negative prices
   const ids = new Set<string>();
   for (const item of SHOP_ITEMS) {
     assert.equal(ids.has(item.id), false, `Duplicate shop item id: ${item.id}`);
@@ -265,7 +444,6 @@ test('Style Shop & Friends: catalog integrity and shared Milo/Pip/Luna outfit de
     assert.ok(item.price >= 0);
   }
 
-  // Every default equipped item must exist in default owned items
   for (const [cat, key] of Object.entries(DEFAULT_OUTFIT)) {
     const found = SHOP_ITEMS.find(
       (i) => i.category === cat && i.itemKey === key
@@ -278,43 +456,40 @@ test('Style Shop & Friends: catalog integrity and shared Milo/Pip/Luna outfit de
   }
 });
 
-test('Style Shop & Outfits: buying, insufficient funds, duplicate buy, equipping, and category isolation', () => {
+test('Style Shop & Outfits: buying, errors, duplicate buy, equipping, and category isolation', () => {
   let wallet: ShopWalletState = {
     starBalance: 10,
     ownedItems: [...DEFAULT_OWNED_ITEMS],
     equipped: { ...DEFAULT_OUTFIT },
   };
 
-  // Cannot buy expensive item without enough stars
-  const tooExpensive = buyShopItem(wallet, 'hat_crown'); // 18 stars
+  assert.equal(buyShopItem(wallet, 'does_not_exist').reason, 'NOT_FOUND');
+  assert.equal(equipShopItem(wallet, 'does_not_exist').reason, 'NOT_FOUND');
+
+  const tooExpensive = buyShopItem(wallet, 'hat_crown');
   assert.equal(tooExpensive.ok, false);
   assert.equal(tooExpensive.reason, 'NOT_ENOUGH_STARS');
   assert.equal(tooExpensive.state.starBalance, 10);
 
-  // Cannot equip unowned item
   const unownedEquip = equipShopItem(wallet, 'hat_sunhat');
   assert.equal(unownedEquip.ok, false);
   assert.equal(unownedEquip.reason, 'NOT_OWNED');
 
-  // Buy Sun Hat (4 stars) -> balance 6, owned & auto-equipped
   const buyHat = buyShopItem(wallet, 'hat_sunhat');
   assert.equal(buyHat.ok, true);
   wallet = buyHat.state;
   assert.equal(wallet.starBalance, 6);
   assert.ok(wallet.ownedItems.includes('hat_sunhat'));
   assert.equal(wallet.equipped.hat, 'sunhat');
-  // Other slots untouched
   assert.equal(wallet.equipped.scarf, DEFAULT_OUTFIT.scarf);
   assert.equal(wallet.equipped.outfit, DEFAULT_OUTFIT.outfit);
   assert.equal(wallet.equipped.accessory, DEFAULT_OUTFIT.accessory);
 
-  // Cannot buy already-owned item again
   const doubleBuy = buyShopItem(wallet, 'hat_sunhat');
   assert.equal(doubleBuy.ok, false);
   assert.equal(doubleBuy.reason, 'ALREADY_OWNED');
   assert.equal(doubleBuy.state.starBalance, 6);
 
-  // Buy Blue Overalls (6 stars) -> balance 0, keeps Sun Hat equipped!
   const buyOutfit = buyShopItem(wallet, 'outfit_overalls');
   assert.equal(buyOutfit.ok, true);
   wallet = buyOutfit.state;
@@ -322,7 +497,6 @@ test('Style Shop & Outfits: buying, insufficient funds, duplicate buy, equipping
   assert.equal(wallet.equipped.hat, 'sunhat');
   assert.equal(wallet.equipped.outfit, 'overalls');
 
-  // Swap back to free Leaf Cap while keeping Blue Overalls
   const swapHat = equipShopItem(wallet, 'hat_leaf');
   assert.equal(swapHat.ok, true);
   wallet = swapHat.state;
@@ -331,55 +505,66 @@ test('Style Shop & Outfits: buying, insufficient funds, duplicate buy, equipping
 });
 
 /* ==================== 5. EARN-ONCE STARS & SAVE MIGRATION TESTS ==================== */
-test('Earn-once star economy: never double-credits already earned stars across replays', () => {
+test('Earn-once star economy: never double-credits and clamps invalid star counts', () => {
   let balance = 0;
   let record: Record<number, number> = {};
 
-  // First clear with 1 star -> +1
   const r1 = applyEarnOnceStars(balance, record, 1, 1);
   assert.equal(r1.delta, 1);
   assert.equal(r1.nextBalance, 1);
   balance = r1.nextBalance;
   record = r1.nextRecord;
 
-  // Replay with same 1 star -> +0
   const r2 = applyEarnOnceStars(balance, record, 1, 1);
   assert.equal(r2.delta, 0);
   assert.equal(r2.nextBalance, 1);
-  balance = r2.nextBalance;
-  record = r2.nextRecord;
 
-  // Replay with 3 stars -> only +2 difference!
   const r3 = applyEarnOnceStars(balance, record, 1, 3);
   assert.equal(r3.delta, 2);
   assert.equal(r3.nextBalance, 3);
   balance = r3.nextBalance;
   record = r3.nextRecord;
 
-  // Replay with lower 2 stars -> +0 and preserves best 3 stars!
   const r4 = applyEarnOnceStars(balance, record, 1, 2);
   assert.equal(r4.delta, 0);
   assert.equal(r4.nextBalance, 3);
   assert.equal(r4.nextRecord[1], 3);
+
+  // Clamping out-of-range stars
+  const rNeg = applyEarnOnceStars(3, record, 2, -5);
+  assert.equal(rNeg.delta, 0);
+  assert.equal(rNeg.nextRecord[2], 0);
+  const rHigh = applyEarnOnceStars(3, record, 2, 99);
+  assert.equal(rHigh.delta, 3);
+  assert.equal(rHigh.nextRecord[2], 3);
 });
 
-test('Save migration: legacy Magic Blocks save initializes new mini-games and wallet safely', () => {
+test('Save migration: upgrades legacy 30/6/6 save and handles null/corrupt payloads safely', () => {
+  const empty = migrateSaveData(null);
+  assert.equal(empty.unlockedLevel, 1);
+  assert.equal(empty.starBalance, 0);
+  assert.deepEqual(empty.equipped, DEFAULT_OUTFIT);
+
   const migrated = migrateSaveData({
-    unlockedLevel: 4,
-    starsByLevel: { 1: 3, 2: 2, 3: 3 },
+    unlockedLevel: 30,
+    starsByLevel: { 1: 3, 2: 2, 30: 3 },
+    memoryStarsByStage: { 1: 3, 6: 2 },
+    colorPopStarsByStage: { 1: 2, 6: 3 },
     bestMovesByLevel: { 1: 4 },
     muted: false,
     musicMuted: true,
+    locale: 'pt-BR',
   });
 
   assert.equal(getTotalStars(migrated), 8);
-  assert.equal(getMemoryTotalStars(migrated), 0);
-  assert.equal(getColorPopTotalStars(migrated), 0);
-  assert.equal(getPlatformTotalStars(migrated), 8);
-  assert.equal(migrated.starBalance, 8);
+  assert.equal(getMemoryTotalStars(migrated), 5);
+  assert.equal(getColorPopTotalStars(migrated), 5);
+  assert.equal(getPlatformTotalStars(migrated), 18);
+  assert.equal(migrated.starBalance, 18);
+  assert.equal(migrated.locale, 'pt-BR');
+  assert.equal(migrated.musicMuted, true);
   assert.deepEqual(migrated.equipped, DEFAULT_OUTFIT);
   assert.deepEqual(migrated.ownedItems, DEFAULT_OWNED_ITEMS);
-  assert.equal(migrated.musicMuted, true);
 });
 
 test('Rewarded video stars: adds +1 star safely without affecting stage records', () => {
@@ -416,19 +601,16 @@ test('i18n: locale matching, resolution, and interpolation work properly', () =>
   assert.equal(matchLocaleTag('fr-FR'), 'en-US');
   assert.equal(matchLocaleTag(undefined), 'en-US');
 
-  // Saved valid locale overrides device detection
   assert.equal(resolveInitialLocale('es'), 'es');
   assert.equal(resolveInitialLocale('pt-BR'), 'pt-BR');
   assert.equal(resolveInitialLocale('en-US'), 'en-US');
-  // Invalid saved value falls back to device detection (en-US in Node without navigator)
   assert.equal(resolveInitialLocale('de-DE'), 'en-US');
 
-  // Template interpolation
-  assert.equal(interpolate('Level {n} of {total}', { n: 2, total: 6 }), 'Level 2 of 6');
+  assert.equal(interpolate('Level {n} of {total}', { n: 2, total: 60 }), 'Level 2 of 60');
   assert.equal(interpolate('Hello {unknown}', { name: 'Milo' }), 'Hello {unknown}');
 });
 
-test('i18n: en-US, es, and pt-BR dictionaries have full key parity and cover all shop/game entries', () => {
+test('i18n: en-US, es, and pt-BR dictionaries have full parity for all 10 worlds, 10 chapters, shop, and hints', () => {
   const localeIds = SUPPORTED_LOCALES.map((l) => l.id);
   assert.deepEqual(localeIds, ['en-US', 'es', 'pt-BR']);
 
@@ -438,7 +620,10 @@ test('i18n: en-US, es, and pt-BR dictionaries have full key parity and cover all
     const keys = collectKeyPaths(dict as unknown as Record<string, unknown>);
     assert.deepEqual(keys, baseKeys, `Locale ${locale} must match en-US keys exactly`);
 
-    // Ensure every shop item is translated
+    assert.ok(dict.magicBlocks.lockedBlockHint.length > 0);
+    assert.ok(dict.colorPop.hintTapPrompt.includes('{count}'));
+    assert.ok(dict.colorPop.hintTapPrompt.includes('{points}'));
+
     for (const item of SHOP_ITEMS) {
       assert.ok(dict.shop.items[item.id]?.name, `${locale} missing shop item name: ${item.id}`);
       assert.ok(
@@ -447,21 +632,16 @@ test('i18n: en-US, es, and pt-BR dictionaries have full key parity and cover all
       );
     }
 
-    // Ensure every Magic Blocks world (0..4) is translated
-    for (const worldId of [0, 1, 2, 3, 4]) {
-      assert.ok(dict.magicBlocks.worlds[worldId]?.name, `${locale} missing world ${worldId} name`);
-      assert.ok(
-        dict.magicBlocks.worlds[worldId]?.subtitle,
-        `${locale} missing world ${worldId} subtitle`
-      );
+    for (let id = 0; id < 10; id++) {
+      assert.ok(dict.magicBlocks.worlds[id]?.name, `${locale} missing world ${id} name`);
+      assert.ok(dict.magicBlocks.worlds[id]?.subtitle, `${locale} missing world ${id} subtitle`);
+      assert.ok(dict.memoryMatch.chapters[id], `${locale} missing memory chapter ${id}`);
+      assert.ok(dict.colorPop.chapters[id], `${locale} missing color pop chapter ${id}`);
     }
 
-    // Ensure every Memory Match & Color Pop stage is translated
-    for (const stage of MEMORY_STAGES) {
-      assert.ok(dict.memoryMatch.stages[stage.id], `${locale} missing memory stage ${stage.id}`);
-    }
-    for (const stage of COLOR_POP_STAGES) {
-      assert.ok(dict.colorPop.stages[stage.id], `${locale} missing color pop stage ${stage.id}`);
+    for (let id = 1; id <= 6; id++) {
+      assert.ok(dict.memoryMatch.stages[id], `${locale} missing memory stage ${id}`);
+      assert.ok(dict.colorPop.stages[id], `${locale} missing color pop stage ${id}`);
     }
   }
 });

@@ -124,6 +124,7 @@ export interface TranslationDict {
     parSummary: string;
     stuckHint: string;
     undoHint: string;
+    lockedBlockHint: string;
     colorMatchHint: string;
     boardAria: string;
     levelCompleteAria: string;
@@ -149,6 +150,7 @@ export interface TranslationDict {
     stageCompleteAria: string;
     superMemory: string;
     allPairsFound: string;
+    chapters: Record<number, string>;
     stages: Record<number, string>;
   };
   colorPop: {
@@ -163,6 +165,7 @@ export interface TranslationDict {
     sparkleWin: string;
     bigCombo: string;
     tapMoreNotice: string;
+    hintTapPrompt: string;
     greatPopNotice: string;
     shuffledNotice: string;
     freshBoardNotice: string;
@@ -173,6 +176,7 @@ export interface TranslationDict {
     soClose: string;
     firstStarPrompt: string;
     finalScoreLine: string;
+    chapters: Record<number, string>;
     stages: Record<number, string>;
   };
   privacy: {

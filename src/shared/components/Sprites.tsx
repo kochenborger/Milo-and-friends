@@ -799,23 +799,33 @@ export const BlockSprite: React.FC<{
             strokeLinejoin="round"
           />
           <circle cx="46" cy="40" r="2.2" fill="#fffdf0" opacity="0.85" />
-          {/* Check badge corner */}
+          {/* Golden lock badge corner — shows block is safely locked on target */}
           <circle
-            cx="77"
-            cy="22"
-            r="12"
+            cx="76"
+            cy="23"
+            r="14"
             fill="#fef08a"
             stroke="#8f5d00"
             strokeWidth="3"
           />
           <path
-            d="M71.5 22.5 L75.5 26.5 L83 18"
+            d="M71 22 V19 A5 5 0 0 1 81 19 V22"
             fill="none"
-            stroke="#15803d"
-            strokeWidth="3.6"
+            stroke="#713f12"
+            strokeWidth="2.8"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
+          <rect
+            x="68.5"
+            y="21.5"
+            width="15"
+            height="11"
+            rx="3"
+            fill="#15803d"
+            stroke="#052e16"
+            strokeWidth="2"
+          />
+          <circle cx="76" cy="26.5" r="1.9" fill="#fef08a" />
         </g>
       ) : variant === 'star' ? (
         <path
@@ -997,10 +1007,11 @@ export const WallSprite: React.FC<{ world: WorldId; seed: number }> = ({
   world,
   seed,
 }) => {
+  const styleWorld = world % 5;
   const showFlower = seed % 3 === 0;
   const showBerry = seed % 4 === 1;
 
-  if (world === 4) {
+  if (styleWorld === 4) {
     return (
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
         <rect x="6" y="18" width="88" height="74" rx="18" fill="#3a4570" stroke="#1e2440" strokeWidth="4" />
@@ -1035,7 +1046,7 @@ export const WallSprite: React.FC<{ world: WorldId; seed: number }> = ({
     );
   }
 
-  if (world === 3) {
+  if (styleWorld === 3) {
     return (
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
         <rect x="6" y="18" width="88" height="74" rx="20" fill="#c75267" stroke="#7d2538" strokeWidth="4" />
@@ -1055,7 +1066,7 @@ export const WallSprite: React.FC<{ world: WorldId; seed: number }> = ({
     );
   }
 
-  if (world === 1) {
+  if (styleWorld === 1) {
     // Beach sandstone rock
     return (
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
@@ -1084,7 +1095,7 @@ export const WallSprite: React.FC<{ world: WorldId; seed: number }> = ({
     );
   }
 
-  if (world === 2) {
+  if (styleWorld === 2) {
     // Forest mossy timber block
     return (
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
@@ -1319,9 +1330,21 @@ export const ColorPopTileSprite: React.FC<{
       viewBox="0 0 100 100"
       className={`h-full w-full transition-transform duration-150 ${
         highlighted ? 'scale-95 brightness-110' : ''
-      } ${hinted ? 'animate-target-pulse' : ''}`}
+      } ${hinted ? 'brightness-110' : ''}`}
       aria-hidden="true"
     >
+      {hinted && (
+        <rect
+          x="2"
+          y="2"
+          width="96"
+          height="96"
+          rx="26"
+          fill="none"
+          stroke="#fef08a"
+          strokeWidth="9"
+        />
+      )}
       <rect
         x="8"
         y="16"
@@ -1329,7 +1352,7 @@ export const ColorPopTileSprite: React.FC<{
         height="76"
         rx="22"
         fill={s.side}
-        stroke={hinted ? '#fef08a' : s.stroke}
+        stroke={hinted ? '#ffffff' : s.stroke}
         strokeWidth={hinted ? '6' : '4'}
       />
       <rect
@@ -1339,7 +1362,7 @@ export const ColorPopTileSprite: React.FC<{
         height="74"
         rx="22"
         fill={s.top}
-        stroke={hinted ? '#fef08a' : s.stroke}
+        stroke={hinted ? '#ffffff' : s.stroke}
         strokeWidth={hinted ? '6' : '4'}
       />
       <rect
