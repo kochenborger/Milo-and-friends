@@ -1016,13 +1016,13 @@ test('Star Run: 20 worlds x 6 maps = 120 maps with exact ghost, tunnel, speed, p
   assert.equal(STAR_RUN_MAX_STARS, 120);
   assert.equal(INVISIBILITY_DURATION_MS, 10_000);
 
-  // Speed increased by default and bumps clearly at W6 (Space) and W7 (Kitchen)
+  // Speed sits at a comfortable default pace and bumps clearly at W6 (Space) and W7 (Kitchen)
   const w1 = getWorldSpeeds(0);
   const w5 = getWorldSpeeds(4);
   const w6 = getWorldSpeeds(5);
   const w7 = getWorldSpeeds(6);
-  assert.ok(w1.koalaSpeed >= 6.5, 'World 1 koala should start at brisk default speed (>= 6.5)');
-  assert.ok(w1.ghostSpeed >= 4.0, 'World 1 ghosts should start at brisk default speed (>= 4.0)');
+  assert.ok(w1.koalaSpeed >= 4.0 && w1.koalaSpeed <= 5.0, 'World 1 koala should start at comfortable pace (4.0–5.0)');
+  assert.ok(w1.ghostSpeed >= 2.4 && w1.ghostSpeed <= 3.2, 'World 1 ghosts should start at comfortable pace (2.4–3.2)');
   assert.ok(w6.koalaSpeed > w5.koalaSpeed, 'World 6 koala must be faster than World 5');
   assert.ok(w6.ghostSpeed > w5.ghostSpeed, 'World 6 ghosts must be faster than World 5');
   assert.ok(w7.koalaSpeed > w6.koalaSpeed, 'World 7 koala must be faster than World 6');

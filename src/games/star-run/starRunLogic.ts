@@ -79,25 +79,25 @@ export function getWorldSpeeds(worldIndex: number): {
   ghostSpeed: number;
 } {
   if (worldIndex <= 4) {
-    // W1..W5: fast, lively arcade pace right from World 1 (koala 6.5 -> 6.9, ghosts 4.1 -> 4.58)
+    // W1..W5: comfortable, responsive arcade pace for kids (koala 4.4 -> 4.8, ghosts 2.6 -> 3.08)
     return {
-      koalaSpeed: +(6.5 + worldIndex * 0.1).toFixed(2),
-      ghostSpeed: +(4.1 + worldIndex * 0.12).toFixed(2),
+      koalaSpeed: +(4.4 + worldIndex * 0.1).toFixed(2),
+      ghostSpeed: +(2.6 + worldIndex * 0.12).toFixed(2),
     };
   }
   if (worldIndex === 5) {
     // W6 Space: clear bump!
-    return { koalaSpeed: 7.5, ghostSpeed: 5.2 };
+    return { koalaSpeed: 5.3, ghostSpeed: 3.6 };
   }
   if (worldIndex === 6) {
     // W7 Kitchen: another clear bump!
-    return { koalaSpeed: 8.1, ghostSpeed: 5.75 };
+    return { koalaSpeed: 5.8, ghostSpeed: 4.0 };
   }
   // W8..W20: gradual capped ramp
   const extra = worldIndex - 6;
   return {
-    koalaSpeed: +Math.min(9.0, 8.1 + extra * 0.065).toFixed(2),
-    ghostSpeed: +Math.min(6.7, 5.75 + extra * 0.065).toFixed(2),
+    koalaSpeed: +Math.min(6.7, 5.8 + extra * 0.06).toFixed(2),
+    ghostSpeed: +Math.min(4.9, 4.0 + extra * 0.06).toFixed(2),
   };
 }
 
