@@ -26,6 +26,7 @@ const FRIEND_PORTRAIT_URLS: Record<CharacterId, string> = {
   milo: '/src/assets/images/shop_portrait_milo_1798499610781.jpg',
   pip: '/src/assets/images/shop_portrait_pip_1798499610647.jpg',
   luna: '/src/assets/images/shop_portrait_luna_1798499611543.jpg',
+  koko: '/src/assets/images/shop_portrait_koko_1798564381706.jpg',
 };
 
 interface StyleShopScreenProps {
@@ -63,6 +64,7 @@ export const StyleShopScreen: React.FC<StyleShopScreenProps> = ({
     milo: false,
     pip: false,
     luna: false,
+    koko: false,
   });
   const [loadingAd, setLoadingAd] = useState(false);
   const [adFeedback, setAdFeedback] = useState<{
@@ -283,7 +285,7 @@ export const StyleShopScreen: React.FC<StyleShopScreenProps> = ({
 
           {/* Illustrated Friend Selector Cards */}
           <div
-            className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#ebd7b8] bg-[#f6ebd7] p-1.5"
+            className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#ebd7b8] bg-[#f6ebd7] p-1.5 sm:grid-cols-4 lg:grid-cols-2"
             role="tablist"
             aria-label={t.shop.chooseFriendLabel}
           >

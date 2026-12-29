@@ -81,18 +81,39 @@ const SPECIES_THEMES: Record<CharacterId, SpeciesTheme> = {
     bootSole: '#3c1b7d',
     bootStroke: '#2b125c',
   },
+  koko: {
+    furMain: '#b3bac6',
+    furLight: '#e3e8f0',
+    furShade: '#818998',
+    belly: '#f4f6fa',
+    innerEarTop: '#fdf2ed',
+    innerEarBot: '#e8c4be',
+    stroke: '#334155',
+    cheek: '#f29ea3',
+    nose: '#2a303b',
+    eyeTop: '#3b4252',
+    eyeMid: '#232833',
+    eyeBot: '#0f1218',
+    eyeRim: '#7f8ea3',
+    bootTop: '#64748b',
+    bootBot: '#334155',
+    bootSole: '#1e293b',
+    bootStroke: '#0f172a',
+  },
 };
 
 /**
- * Illustrated watercolor-and-ink storybook friend sprite (Milo bunny, Pip fox, Luna kitten).
- * Supports both full-body costumes (witch, vampire, warrior, astronaut, fairy, etc.)
- * and mix-and-match hats, scarves, outfits, and accessories.
+ * Illustrated watercolor-and-ink storybook friend sprite (Milo bunny, Pip fox, Luna kitten, Koko koala).
+ * Supports both full-body costumes (witch, vampire, warrior, astronaut, fairy, explorer, etc.)
+ * mix-and-match hats, scarves, outfits, accessories, and directional running animation.
  */
 export const StorybookFriend: React.FC<{
   character?: CharacterId;
   facing: Direction;
   pushing?: boolean;
   celebrating?: boolean;
+  running?: boolean;
+  runPhase?: number;
   outfit?: MiloOutfit;
   className?: string;
 }> = ({
@@ -100,6 +121,8 @@ export const StorybookFriend: React.FC<{
   facing,
   pushing = false,
   celebrating = false,
+  running = false,
+  runPhase = 0,
   outfit = DEFAULT_OUTFIT,
   className = '',
 }) => {
@@ -110,6 +133,18 @@ export const StorybookFriend: React.FC<{
   const lookingUp = facing === 'UP';
   const costume = outfit.costume ?? 'none';
   const hasCostume = costume !== 'none';
+
+  // Smooth sinusoidal running stride when running prop is active
+  const stride = running ? Math.sin(runPhase * Math.PI * 2) : 0;
+  const bobY = running ? -Math.abs(stride) * 3.6 : 0;
+  const leanDeg = running ? (facing === 'RIGHT' || facing === 'LEFT' ? 7 : 0) : 0;
+  const leftFootX = 40 + stride * (facing === 'UP' || facing === 'DOWN' ? 1 : 6.5);
+  const leftFootY = 86 + (running ? Math.max(-4.5, -stride * 4.5) : 0);
+  const rightFootX = 60 - stride * (facing === 'UP' || facing === 'DOWN' ? 1 : 6.5);
+  const rightFootY = 86 + (running ? Math.max(-4.5, stride * 4.5) : 0);
+  const leftArmRot = -14 + stride * 24;
+  const rightArmRot = 14 - stride * 24;
+  const shadowScale = running ? 1 - Math.abs(stride) * 0.14 : 1;
 
   const gHead = `h-${uid}`;
   const gBody = `b-${uid}`;
@@ -176,12 +211,12 @@ export const StorybookFriend: React.FC<{
           />
         );
       }
-      if (costume === 'robin') {
+      if (costume === 'robin' || costume === 'explorer') {
         return (
           <path
             d="M24 60 Q13 78 20 90 Q35 85 50 87 Q65 85 80 90 Q87 78 76 60 Z"
-            fill="#166534"
-            stroke="#052e16"
+            fill={costume === 'explorer' ? '#92400e' : '#166534'}
+            stroke={costume === 'explorer' ? '#451a03' : '#052e16'}
             strokeWidth="2.6"
             strokeLinejoin="round"
           />
@@ -280,13 +315,18 @@ export const StorybookFriend: React.FC<{
         <path d="M23 60 Q12 79 19 91 Q35 84 50 87 Q65 84 81 91 Q88 79 77 60 Z" fill="#dc2626" stroke={`url(#${gGold})`} strokeWidth="2.8" strokeLinejoin="round" />
       );
     }
-    if (outfit.scarf === 'wizard_cloak') {
+    if (outfit.scarf === 'wizard_cloak' || outfit.scarf === 'star_cape') {
       return (
         <g>
           <path d="M23 60 Q12 79 20 91 Q36 85 50 87 Q64 85 80 91 Q88 79 77 60 Z" fill="#312e81" stroke="#1e1b4b" strokeWidth="2.6" strokeLinejoin="round" />
           <circle cx="24" cy="79" r="1.5" fill="#fde047" />
           <circle cx="77" cy="77" r="1.8" fill="#fde047" />
         </g>
+      );
+    }
+    if (outfit.scarf === 'outback_cape') {
+      return (
+        <path d="M23 60 Q13 79 20 90 Q36 85 50 87 Q64 85 80 90 Q87 79 77 60 Z" fill="#15803d" stroke="#14532d" strokeWidth="2.6" strokeLinejoin="round" />
       );
     }
     if (outfit.accessory === 'backpack') {
@@ -352,6 +392,18 @@ export const StorybookFriend: React.FC<{
         </g>
       );
     }
+    if (character === 'koko') {
+      return (
+        <circle
+          cx={lookingUp ? 50 : 31}
+          cy={lookingUp ? 78 : 77}
+          r="5"
+          fill="#d7dde6"
+          stroke={s.stroke}
+          strokeWidth="2.2"
+        />
+      );
+    }
     return (
       <g>
         <path d="M32 79 Q14 78 14 60 Q14 48 22 47" fill="none" stroke={s.stroke} strokeWidth="10.5" strokeLinecap="round" />
@@ -388,6 +440,17 @@ export const StorybookFriend: React.FC<{
           <path d="M76 41 Q80 20 74 10 Q62 17 54 31 Z" fill={`url(#${gHead})`} stroke={s.stroke} strokeWidth="2.6" strokeLinejoin="round" />
           <path d="M74 10 Q77 18 75 26 Q69 20 64 22 Q69 15 74 10 Z" fill="#431a0a" />
           <path d="M71.5 36 Q74 24 71 18.5 Q65 23 59 31 Z" fill={`url(#${gEar})`} />
+        </g>
+      );
+    }
+    if (character === 'koko') {
+      return (
+        <g>
+          {/* Iconic big fluffy round koala ears */}
+          <circle cx="24" cy="34" r="14.5" fill={`url(#${gHead})`} stroke={s.stroke} strokeWidth="2.7" />
+          <circle cx="24.5" cy="34.5" r="8.6" fill={`url(#${gEar})`} />
+          <circle cx="76" cy="34" r="14.5" fill={`url(#${gHead})`} stroke={s.stroke} strokeWidth="2.7" />
+          <circle cx="75.5" cy="34.5" r="8.6" fill={`url(#${gEar})`} />
         </g>
       );
     }
@@ -516,6 +579,17 @@ export const StorybookFriend: React.FC<{
             <circle cx="50" cy="71" r="4" fill="#fde047" stroke="#b45309" strokeWidth="1.3" />
           </g>
         );
+      case 'explorer':
+        return (
+          <g>
+            <path d="M29 62 Q50 58 71 62 L70 84 Q50 89 30 84 Z" fill="#d6b47c" stroke="#5c3d1e" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M43 62 H57 V84 H43 Z" fill="#fef3c7" stroke="#78350f" strokeWidth="1.7" />
+            <path d="M33 63 L67 82" stroke="#78350f" strokeWidth="3.8" strokeLinecap="round" />
+            <rect x="33" y="72" width="9" height="8" rx="2" fill="#b89358" stroke="#5c3d1e" strokeWidth="1.5" />
+            <rect x="58" y="72" width="9" height="8" rx="2" fill="#b89358" stroke="#5c3d1e" strokeWidth="1.5" />
+            <circle cx="50" cy="69" r="3" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.2" />
+          </g>
+        );
       default:
         return null;
     }
@@ -607,6 +681,15 @@ export const StorybookFriend: React.FC<{
             ))}
           </g>
         );
+      case 'explorer':
+        return (
+          <g>
+            <ellipse cx="50" cy="36" rx="33" ry="8" fill="#c29b61" stroke="#5c3d1e" strokeWidth="2.6" />
+            <path d="M30 34 Q36 16 50 18 Q64 16 70 34 Z" fill="#e0c08b" stroke="#5c3d1e" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M31 31 Q50 37 69 31" fill="none" stroke="#15803d" strokeWidth="4.2" strokeLinecap="round" />
+            <circle cx="50" cy="33" r="3.4" fill={`url(#${gGold})`} stroke="#78350f" strokeWidth="1.3" />
+          </g>
+        );
       default:
         return null;
     }
@@ -645,6 +728,15 @@ export const StorybookFriend: React.FC<{
         <g transform="translate(78 65) rotate(18)">
           <rect x="-1.4" y="-6" width="2.8" height="24" rx="1.4" fill={costume === 'fairy' ? '#f472b6' : '#92400e'} stroke="#451a03" strokeWidth="1.3" />
           <path d="M0 -14 L2.6 -8.4 L8.8 -7.8 L4.1 -3.8 L5.4 2.2 L0 -0.8 L-5.4 2.2 L-4.1 -3.8 L-8.8 -7.8 L-2.6 -8.4 Z" fill="#fef08a" stroke="#b45309" strokeWidth="1.4" strokeLinejoin="round" />
+        </g>
+      );
+    }
+    if (costume === 'explorer') {
+      return (
+        <g transform="translate(77 70)">
+          <circle cx="0" cy="0" r="8" fill={`url(#${gGold})`} stroke="#78350f" strokeWidth="2.2" />
+          <circle cx="0" cy="0" r="5" fill="#fffbeb" />
+          <path d="M0 -4 L2.2 0 L0 4 L-2.2 0 Z" fill="#ef4444" />
         </g>
       );
     }
@@ -757,6 +849,39 @@ export const StorybookFriend: React.FC<{
             <path d="M40 62 L50 76 L60 62 Z" fill="#fffdf7" stroke={`url(#${gGold})`} strokeWidth="2" />
           </g>
         );
+      case 'safari_vest':
+        return (
+          <g>
+            <path d="M29 63 Q50 58 71 63 L70 84 Q50 88 30 84 Z" fill="#d4b178" stroke="#5c3d1e" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M44 62 H56 V84 H44 Z" fill="#fef3c7" stroke="#78350f" strokeWidth="1.7" />
+            <rect x="33" y="72" width="8.5" height="7" rx="2" fill="#b38e54" stroke="#5c3d1e" strokeWidth="1.4" />
+            <rect x="58.5" y="72" width="8.5" height="7" rx="2" fill="#b38e54" stroke="#5c3d1e" strokeWidth="1.4" />
+          </g>
+        );
+      case 'cozy_hoodie':
+        return (
+          <g>
+            <ellipse cx="50" cy="72" rx="22" ry="16" fill="#2dd4bf" stroke="#0f766e" strokeWidth="2.6" />
+            <path d="M50 60 V86" stroke="#ccfbf1" strokeWidth="2.4" />
+            <path d="M36 74 Q50 80 64 74" fill="none" stroke="#14b8a6" strokeWidth="2.8" strokeLinecap="round" />
+          </g>
+        );
+      case 'rail_jacket':
+        return (
+          <g>
+            <path d="M29 62 Q50 58 71 62 L70 84 Q50 88 30 84 Z" fill="#2563eb" stroke="#1e3a8a" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M30 74 H70" stroke={`url(#${gGold})`} strokeWidth="4.2" />
+            <path d="M50 62 V85" stroke="#ffffff" strokeWidth="2.5" />
+          </g>
+        );
+      case 'jungle_poncho':
+        return (
+          <g>
+            <path d="M24 62 H76 L80 81 L65 87 L50 82 L35 87 L20 81 Z" fill="#16a34a" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M26 73 L50 78 L74 73" fill="none" stroke="#fde047" strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="50" cy="69" r="3" fill="#fb923c" stroke="#7c2d12" strokeWidth="1.2" />
+          </g>
+        );
       default:
         return null;
     }
@@ -820,6 +945,30 @@ export const StorybookFriend: React.FC<{
             <path d="M41 70 L37 83 L49 79 L48 70 Z" fill="#c084fc" stroke="#4c1d95" strokeWidth="2.1" strokeLinejoin="round" />
           </g>
         );
+      case 'eucalyptus_scarf':
+        return (
+          <g>
+            <path d="M31 61 Q50 71 69 61 Q70 69 50 74 Q30 69 31 61 Z" fill="#16a34a" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M35 65 Q50 71 65 65" fill="none" stroke="#bbf7d0" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M42 69 L38 82 Q44 83 49 79 L49 70 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2.1" strokeLinejoin="round" />
+            <path d="M39 76 H48" stroke="#fef08a" strokeWidth="2" />
+          </g>
+        );
+      case 'teal_bandana':
+        return (
+          <g>
+            <path d="M30 61 Q50 69 70 61 L50 79 Z" fill="#14b8a6" stroke="#0f766e" strokeWidth="2.5" strokeLinejoin="round" />
+            <circle cx="50" cy="69" r="2.2" fill="#ccfbf1" />
+          </g>
+        );
+      case 'sunset_scarf':
+        return (
+          <g>
+            <path d="M31 61 Q50 71 69 61 Q70 69 50 74 Q30 69 31 61 Z" fill="#f59e0b" stroke="#92400e" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M33 66 Q50 72 67 66" fill="none" stroke="#ef4444" strokeWidth="2.5" />
+            <path d="M42 69 L38 83 L49 79 L49 70 Z" fill="#fb923c" stroke="#92400e" strokeWidth="2.1" strokeLinejoin="round" />
+          </g>
+        );
       case 'vampire_cape':
       case 'vampire_cloak':
       case 'knight_cape':
@@ -827,10 +976,12 @@ export const StorybookFriend: React.FC<{
       case 'wizard_cloak':
       case 'fairy_wings':
       case 'bat_cape':
+      case 'outback_cape':
+      case 'star_cape':
         return (
           <g>
             <circle cx="50" cy="66" r="4.6" fill={`url(#${gGold})`} stroke="#78350f" strokeWidth="1.8" />
-            <circle cx="50" cy="66" r="2.1" fill={outfit.scarf === 'knight_cape' ? '#38bdf8' : '#ef4444'} />
+            <circle cx="50" cy="66" r="2.1" fill={outfit.scarf === 'knight_cape' ? '#38bdf8' : outfit.scarf === 'outback_cape' ? '#16a34a' : '#ef4444'} />
           </g>
         );
       default:
@@ -977,6 +1128,64 @@ export const StorybookFriend: React.FC<{
             <path d="M50 16 L53 23 L50 28 L47 23 Z" fill="#e879f9" stroke="#6b21a8" strokeWidth="1.3" />
           </g>
         );
+      case 'eucalyptus_cap':
+        return (
+          <g>
+            <path d="M24 38 Q32 20 50 19 Q68 20 76 38 Q62 32 50 34 Q38 32 24 38 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M50 20 Q56 11 63 14 Q57 20 50 20 Z" fill="#86efac" stroke="#14532d" strokeWidth="1.7" strokeLinejoin="round" />
+            <path d="M28 34 Q50 29 72 34" fill="none" stroke="#15803d" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        );
+      case 'bush_hat':
+        return (
+          <g>
+            <ellipse cx="50" cy="36.5" rx="34" ry="8" fill="#a3e635" stroke="#3f6212" strokeWidth="2.5" />
+            <path d="M31 35 Q40 16 50 17 Q60 16 69 35 Z" fill="#84cc16" stroke="#3f6212" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M32 32 Q50 37 68 32" fill="none" stroke="#92400e" strokeWidth="3.8" strokeLinecap="round" />
+          </g>
+        );
+      case 'explorer_hat':
+        return (
+          <g>
+            <ellipse cx="50" cy="36" rx="33" ry="8" fill="#c29b61" stroke="#5c3d1e" strokeWidth="2.6" />
+            <path d="M30 34 Q36 16 50 18 Q64 16 70 34 Z" fill="#e0c08b" stroke="#5c3d1e" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M31 31 Q50 37 69 31" fill="none" stroke="#15803d" strokeWidth="4.2" strokeLinecap="round" />
+          </g>
+        );
+      case 'leaf_crown':
+        return (
+          <g>
+            <path d="M26 34 Q50 23 74 34" fill="none" stroke="#15803d" strokeWidth="3.2" strokeLinecap="round" />
+            {[32, 42, 50, 58, 68].map((x, idx) => (
+              <ellipse
+                key={x}
+                cx={x}
+                cy={idx === 2 ? 26 : idx === 1 || idx === 3 ? 28 : 31}
+                rx="5.2"
+                ry="2.9"
+                transform={`rotate(${(idx - 2) * 24} ${x} ${idx === 2 ? 26 : 29})`}
+                fill={idx === 2 ? '#fde047' : '#4ade80'}
+                stroke="#14532d"
+                strokeWidth="1.4"
+              />
+            ))}
+          </g>
+        );
+      case 'koala_helmet':
+        return (
+          <g>
+            <path d="M24 40 Q30 18 50 18 Q70 18 76 40 Q62 34 50 36 Q38 34 24 40 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M46 18 H54 V36 H46 Z" fill="#ffffff" />
+            <path d="M30 35 Q50 31 70 35" fill="none" stroke="#fde047" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        );
+      case 'sun_visor':
+        return (
+          <g>
+            <path d="M24 37 Q50 28 76 37" fill="none" stroke="#06b6d4" strokeWidth="6" strokeLinecap="round" />
+            <path d="M28 36 Q52 46 78 39 Q64 31 28 36 Z" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="2.2" strokeLinejoin="round" />
+          </g>
+        );
       default:
         return (
           <g>
@@ -1100,6 +1309,47 @@ export const StorybookFriend: React.FC<{
             <path d="M-7 -2 A7.5 7.5 0 1 0 7 -2 A5 5 0 1 1 -7 -2 Z" fill={`url(#${gGold})`} stroke="#854d0e" strokeWidth="1.8" />
           </g>
         );
+      case 'eucalyptus_pin':
+        return (
+          <g transform="translate(31 33)">
+            <ellipse cx="-3" cy="-2" rx="4.5" ry="2.6" transform="rotate(-25 -3 -2)" fill="#4ade80" stroke="#166534" strokeWidth="1.3" />
+            <ellipse cx="3.5" cy="1" rx="4.5" ry="2.6" transform="rotate(28 3.5 1)" fill="#86efac" stroke="#166534" strokeWidth="1.3" />
+          </g>
+        );
+      case 'compass':
+        return (
+          <g transform="translate(77 70)">
+            <circle cx="0" cy="0" r="8" fill={`url(#${gGold})`} stroke="#78350f" strokeWidth="2.2" />
+            <circle cx="0" cy="0" r="5" fill="#fffbeb" />
+            <path d="M0 -4 L2.2 0 L0 4 L-2.2 0 Z" fill="#ef4444" />
+          </g>
+        );
+      case 'boomerang':
+        return (
+          <g transform="translate(78 69) rotate(-18)">
+            <path d="M-8 -8 Q2 -10 8 8 Q1 6 -4 -2 Z" fill="#f59e0b" stroke="#78350f" strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M-1 -6 L3 1" stroke="#fef08a" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        );
+      case 'star_basket':
+        return (
+          <g transform="translate(76 72)">
+            <path d="M-8 -2 Q0 -12 8 -2" fill="none" stroke="#92400e" strokeWidth="2.2" />
+            <path d="M-9 -2 H9 L7 9 H-7 Z" fill="#d97706" stroke="#78350f" strokeWidth="2" strokeLinejoin="round" />
+            <circle cx="-3" cy="-2" r="2.6" fill="#fde047" />
+            <circle cx="3" cy="-2.6" r="2.6" fill="#fef08a" />
+          </g>
+        );
+      case 'aviator_goggles':
+        if (lookingUp) return null;
+        return (
+          <g>
+            <path d="M27 45 H73" stroke="#78350f" strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="40.5" cy="46" r="7.5" fill="rgba(56,189,248,0.45)" stroke={`url(#${gGold})`} strokeWidth="2.8" />
+            <circle cx="59.5" cy="46" r="7.5" fill="rgba(56,189,248,0.45)" stroke={`url(#${gGold})`} strokeWidth="2.8" />
+            <path d="M48 45 Q50 43.2 52 45" fill="none" stroke={`url(#${gGold})`} strokeWidth="2.5" />
+          </g>
+        );
       default:
         return null;
     }
@@ -1167,9 +1417,9 @@ export const StorybookFriend: React.FC<{
       </defs>
 
       {/* Soft ground shadow */}
-      <ellipse cx="50" cy="90.5" rx="25" ry="6" fill="rgba(54, 36, 18, 0.2)" />
+      <ellipse cx="50" cy="90.5" rx={25 * shadowScale} ry={6 * shadowScale} fill="rgba(54, 36, 18, 0.2)" />
 
-      <g transform={`translate(50 52) scale(${flipX} ${pushing ? 0.94 : 1}) translate(-50 -52)`}>
+      <g transform={`translate(50 ${52 + bobY}) scale(${flipX} ${pushing ? 0.94 : 1}) rotate(${leanDeg}) translate(-50 -52)`}>
         {renderBackGear()}
         {renderEars()}
         {renderTail()}
@@ -1181,25 +1431,25 @@ export const StorybookFriend: React.FC<{
         )}
         {renderOutfitBody()}
 
-        {/* Sculpted storybook boots / paws */}
+        {/* Sculpted storybook boots / paws (animated stride while running!) */}
         <g>
-          <ellipse cx="40" cy="86" rx="8.2" ry="5.5" fill={`url(#${gBoot})`} stroke={s.bootStroke} strokeWidth="2.4" />
-          <ellipse cx="38.2" cy="84" rx="2.8" ry="1.2" fill="#ffffff" opacity="0.28" />
-          <path d="M33.5 88 Q40 90.8 46.5 88" fill="none" stroke={s.bootSole} strokeWidth="2.1" strokeLinecap="round" />
-          <ellipse cx="60" cy="86" rx="8.2" ry="5.5" fill={`url(#${gBoot})`} stroke={s.bootStroke} strokeWidth="2.4" />
-          <ellipse cx="58.2" cy="84" rx="2.8" ry="1.2" fill="#ffffff" opacity="0.28" />
-          <path d="M53.5 88 Q60 90.8 66.5 88" fill="none" stroke={s.bootSole} strokeWidth="2.1" strokeLinecap="round" />
+          <ellipse cx={leftFootX} cy={leftFootY} rx="8.2" ry="5.5" fill={`url(#${gBoot})`} stroke={s.bootStroke} strokeWidth="2.4" />
+          <ellipse cx={leftFootX - 1.8} cy={leftFootY - 2} rx="2.8" ry="1.2" fill="#ffffff" opacity="0.28" />
+          <path d={`M${leftFootX - 6.5} ${leftFootY + 2} Q${leftFootX} ${leftFootY + 4.8} ${leftFootX + 6.5} ${leftFootY + 2}`} fill="none" stroke={s.bootSole} strokeWidth="2.1" strokeLinecap="round" />
+          <ellipse cx={rightFootX} cy={rightFootY} rx="8.2" ry="5.5" fill={`url(#${gBoot})`} stroke={s.bootStroke} strokeWidth="2.4" />
+          <ellipse cx={rightFootX - 1.8} cy={rightFootY - 2} rx="2.8" ry="1.2" fill="#ffffff" opacity="0.28" />
+          <path d={`M${rightFootX - 6.5} ${rightFootY + 2} Q${rightFootX} ${rightFootY + 4.8} ${rightFootX + 6.5} ${rightFootY + 2}`} fill="none" stroke={s.bootSole} strokeWidth="2.1" strokeLinecap="round" />
         </g>
 
         {renderScarf()}
 
-        {/* Cozy plush arms */}
+        {/* Cozy plush arms (animated pump while running!) */}
         {pushing ? (
           <ellipse cx="72" cy="68" rx="8" ry="5.2" fill={`url(#${gBody})`} stroke={s.stroke} strokeWidth="2.5" />
         ) : (
           <>
-            <ellipse cx="29" cy="69" rx="6.2" ry="4.5" transform="rotate(-14 29 69)" fill={`url(#${gBody})`} stroke={s.stroke} strokeWidth="2.4" />
-            <ellipse cx="71" cy="69" rx="6.2" ry="4.5" transform="rotate(14 71 69)" fill={`url(#${gBody})`} stroke={s.stroke} strokeWidth="2.4" />
+            <ellipse cx="29" cy="69" rx="6.2" ry="4.5" transform={`rotate(${leftArmRot} 29 69)`} fill={`url(#${gBody})`} stroke={s.stroke} strokeWidth="2.4" />
+            <ellipse cx="71" cy="69" rx="6.2" ry="4.5" transform={`rotate(${rightArmRot} 71 69)`} fill={`url(#${gBody})`} stroke={s.stroke} strokeWidth="2.4" />
           </>
         )}
 
@@ -1262,9 +1512,18 @@ export const StorybookFriend: React.FC<{
               </>
             )}
 
-            {/* Heart-button nose */}
-            <path d="M46.6 50.8 Q50 48.8 53.4 50.8 Q51.6 54 50 54.2 Q48.4 54 46.6 50.8 Z" fill={s.nose} />
-            <ellipse cx="48.9" cy="50.6" rx="1.2" ry="0.65" fill="#ffffff" opacity="0.7" />
+            {/* Signature cute oval koala nose vs heart-button nose for other friends */}
+            {character === 'koko' ? (
+              <>
+                <ellipse cx="50" cy="51.6" rx="5.2" ry="4.2" fill={s.nose} />
+                <ellipse cx="48.5" cy="49.9" rx="1.7" ry="0.95" fill="#6b7280" opacity="0.72" />
+              </>
+            ) : (
+              <>
+                <path d="M46.6 50.8 Q50 48.8 53.4 50.8 Q51.6 54 50 54.2 Q48.4 54 46.6 50.8 Z" fill={s.nose} />
+                <ellipse cx="48.9" cy="50.6" rx="1.2" ry="0.65" fill="#ffffff" opacity="0.7" />
+              </>
+            )}
 
             {/* Expressive smile (+ tiny cute vampire fangs when wearing vampire look) */}
             {celebrating ? (

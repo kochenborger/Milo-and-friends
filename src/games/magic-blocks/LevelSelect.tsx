@@ -72,7 +72,7 @@ export const LevelSelect: React.FC<LevelSelectProps> = ({
       </header>
 
       {/* Scrollable Worlds Grid */}
-      <main className="flex-1 overflow-y-auto px-4 py-5">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto flex max-w-5xl flex-col gap-6">
           {WORLDS.map((world) => {
             const worldLevels = LEVELS.filter((l) => l.world === world.id);

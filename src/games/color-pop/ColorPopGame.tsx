@@ -99,9 +99,9 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
     boardWrapRef,
     stage.cols,
     stage.rows,
-    12,
-    12,
-    520,
+    24,
+    26,
+    640,
     view === 'PLAY'
   );
 
@@ -356,7 +356,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
         </div>
 
         <div className="flex min-w-0 flex-col items-center text-center">
-          <h1 className="max-w-full truncate font-display text-lg font-bold leading-tight text-[#4c1d95] sm:text-xl">
+          <h1 className="max-w-full truncate font-display text-base font-bold leading-tight text-[#4c1d95] sm:text-xl">
             {view === 'PLAY'
               ? `${stage.id} · ${stageName(stage)}`
               : t.colorPop.title}
@@ -412,7 +412,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
       </header>
 
       {view === 'STAGES' && (
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+        <main className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
           <section className="flex shrink-0 flex-col items-center gap-4 rounded-[32px] border-2 border-white/90 bg-white/85 p-4 shadow-[0_10px_24px_rgba(76,29,149,0.12)] sm:flex-row sm:p-5">
             <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-3xl border-3 border-[#c4b5fd] bg-[#f5f3ff] sm:h-28 sm:w-40">
               {!artFailed ? (
@@ -545,10 +545,10 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
       )}
 
       {view === 'PLAY' && (
-        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-8">
-          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[560px] lg:flex-none lg:justify-center">
+        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2 pt-1.5 sm:px-6 sm:landscape:flex-row sm:landscape:justify-center sm:landscape:gap-5 lg:flex-row lg:justify-center lg:gap-8">
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-hidden sm:landscape:h-full lg:h-full lg:max-w-[660px] lg:flex-none lg:justify-center">
             {/* Stage-scoped Progress Meter */}
-            <div className="w-full max-w-[520px] shrink-0 rounded-2xl border-2 border-[#ddd6fe] bg-white/92 px-3 py-2 shadow-[0_4px_0_rgba(167,139,250,0.55)]">
+            <div className="w-full max-w-[640px] shrink-0 rounded-2xl border-2 border-[#ddd6fe] bg-white/92 px-3 py-1.5 shadow-[0_4px_0_rgba(167,139,250,0.55)] sm:py-2">
               <div className="mb-1 flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
                 <span className="flex items-center gap-1.5 text-[#4c1d95]">
                   <span>{t.colorPop.stageScoreLabel}:</span>
@@ -637,10 +637,11 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
               className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5"
             >
               <div
-                className="grid shrink-0 rounded-[24px] border-3 border-[#c4b5fd] bg-[#f5f3ff]/92 p-2 shadow-[0_8px_0_#a78bfa,0_14px_24px_rgba(76,29,149,0.16)]"
+                className="grid max-h-full max-w-full shrink-0 rounded-[24px] border-3 border-[#c4b5fd] bg-[#f5f3ff]/92 p-2 shadow-[0_8px_0_#a78bfa,0_14px_24px_rgba(76,29,149,0.16)]"
                 style={{
-                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(90vw, 360px)',
-                  height: boardFit.height > 0 ? `${boardFit.height}px` : 'min(90vw, 360px)',
+                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(88vw, 380px)',
+                  height: boardFit.height > 0 ? `${boardFit.height}px` : undefined,
+                  aspectRatio: `${stage.cols} / ${stage.rows}`,
                   gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
                   gridTemplateRows: `repeat(${stage.rows}, minmax(0, 1fr))`,
                   gap:
@@ -725,7 +726,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
             </div>
 
             {/* Reserved compact slot prevents layout shift/overflow when notices appear */}
-            <div className="flex min-h-[28px] w-full max-w-[520px] shrink-0 items-center justify-center">
+            <div className="flex min-h-[24px] w-full max-w-[640px] shrink-0 items-center justify-center">
               {hasActiveHint && !ended ? (
                 <p className="flex items-center gap-1.5 rounded-xl border-2 border-[#eab308] bg-[#fef08a] px-3 py-0.5 text-center text-xs font-extrabold text-[#713f12] shadow-sm">
                   <Lightbulb className="h-3.5 w-3.5 shrink-0 fill-[#fde047] text-[#a16207]" />
@@ -748,9 +749,9 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
             </div>
           </div>
 
-          <aside className="flex w-full shrink-0 flex-col items-center gap-2.5 lg:w-68 lg:rounded-[32px] lg:border-2 lg:border-white/85 lg:bg-white/85 lg:p-6 lg:shadow-[0_12px_28px_rgba(76,29,149,0.14)] lg:backdrop-blur-md">
-            <div className="flex items-center gap-3 lg:flex-col lg:text-center">
-              <div className="h-16 w-16 shrink-0 rounded-2xl border-2 border-[#ddd6fe] bg-[#f5f3ff] p-0.5 shadow-sm lg:h-32 lg:w-32 lg:rounded-3xl">
+          <aside className="flex w-full shrink-0 flex-col items-center gap-2 sm:landscape:w-48 sm:landscape:rounded-3xl sm:landscape:border-2 sm:landscape:border-white/85 sm:landscape:bg-white/85 sm:landscape:p-3 sm:landscape:shadow-[0_10px_24px_rgba(76,29,149,0.14)] lg:w-68 lg:rounded-[32px] lg:border-2 lg:border-white/85 lg:bg-white/85 lg:p-6 lg:shadow-[0_12px_28px_rgba(76,29,149,0.14)] lg:backdrop-blur-md">
+            <div className="flex items-center gap-2.5 sm:landscape:flex-col sm:landscape:text-center lg:flex-col lg:text-center">
+              <div className="h-11 w-11 shrink-0 rounded-2xl border-2 border-[#ddd6fe] bg-[#f5f3ff] p-0.5 shadow-sm sm:h-14 sm:w-14 sm:landscape:max-lg:h-14 sm:landscape:max-lg:w-14 lg:h-32 lg:w-32 lg:rounded-3xl">
                 <PlayerSprite
                   character="luna"
                   facing="DOWN"
@@ -759,29 +760,29 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
                   outfit={outfit}
                 />
               </div>
-              <div className="text-left lg:text-center">
-                <p className="font-display text-lg font-bold text-[#4c1d95] lg:text-xl">
+              <div className="text-left sm:landscape:text-center lg:text-center">
+                <p className="font-display text-base font-bold leading-tight text-[#4c1d95] sm:text-lg lg:text-xl">
                   {lunaMood === 'win'
                     ? t.colorPop.sparkleWin
                     : lunaMood === 'cheer'
                       ? t.colorPop.bigCombo
                       : 'Luna'}
                 </p>
-                <p className="hidden font-display text-2xl font-bold text-[#4c1d95] tabular-nums lg:block">
+                <p className="hidden font-display text-xl font-bold text-[#4c1d95] tabular-nums sm:landscape:block lg:block lg:text-2xl">
                   {score} {t.common.pts}
                 </p>
-                <p className="text-xs font-extrabold text-[#6d28d9] tabular-nums">
+                <p className="text-[11px] font-extrabold text-[#6d28d9] tabular-nums sm:text-xs">
                   {fmt(t.colorPop.movesHint, { moves: movesLeft })}
                 </p>
               </div>
             </div>
 
-            <div className="grid w-full max-w-[340px] grid-cols-3 gap-2">
+            <div className="grid w-full max-w-[340px] grid-cols-3 gap-2 sm:landscape:max-lg:grid-cols-1">
               <button
                 type="button"
                 disabled={history.length === 0 || ended}
                 onClick={handleUndo}
-                className="toy-btn flex h-12 items-center justify-center gap-1 rounded-2xl border-2 border-[#ddd6fe] bg-white px-2 font-display text-sm font-bold text-[#4c1d95] shadow-[0_4px_0_#a78bfa] disabled:opacity-45"
+                className="toy-btn flex h-11 items-center justify-center gap-1 rounded-2xl border-2 border-[#ddd6fe] bg-white px-2 font-display text-sm font-bold text-[#4c1d95] shadow-[0_4px_0_#a78bfa] disabled:opacity-45 lg:h-12"
               >
                 <Undo2 className="h-4 w-4" />
                 <span>{t.common.undo}</span>
@@ -790,7 +791,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
                 type="button"
                 disabled={ended}
                 onClick={handleHint}
-                className="toy-btn flex h-12 items-center justify-center gap-1 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-2 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45"
+                className="toy-btn flex h-11 items-center justify-center gap-1 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-2 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45 lg:h-12"
               >
                 <Lightbulb className="h-4 w-4" />
                 <span>{t.common.hint}</span>
@@ -798,7 +799,7 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
               <button
                 type="button"
                 onClick={handleRestart}
-                className="toy-btn flex h-12 items-center justify-center gap-1 rounded-2xl border-2 border-[#ddd6fe] bg-white px-2 font-display text-sm font-bold text-[#4c1d95] shadow-[0_4px_0_#a78bfa]"
+                className="toy-btn flex h-11 items-center justify-center gap-1 rounded-2xl border-2 border-[#ddd6fe] bg-white px-2 font-display text-sm font-bold text-[#4c1d95] shadow-[0_4px_0_#a78bfa] lg:h-12"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{t.common.restart}</span>

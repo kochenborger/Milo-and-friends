@@ -3,6 +3,7 @@ import { ColorPopGame } from './games/color-pop/ColorPopGame';
 import { LEVELS } from './games/magic-blocks/levels';
 import { MagicBlocksGame } from './games/magic-blocks/MagicBlocksGame';
 import { MemoryMatchGame } from './games/memory-match/MemoryMatchGame';
+import { StarRunGame } from './games/star-run/StarRunGame';
 import { I18nProvider } from './i18n/context';
 import { resolveInitialLocale } from './i18n/detect';
 import { Locale } from './i18n/types';
@@ -24,6 +25,7 @@ import {
   getColorPopTotalStars,
   getMemoryTotalStars,
   getPlatformTotalStars,
+  getStarRunTotalStars,
   getTotalStars,
   loadSaveData,
   persistSaveData,
@@ -305,9 +307,52 @@ export default function App() {
     [save, updateSave, scheduleFirstStarShopRedirect]
   );
 
+  const handleStarRunStageComplete = useCallback(
+    (stageId: number, starsEarned: number, elapsedMs: number): number => {
+      const prevTotal = getPlatformTotalStars(save);
+      const preview = applyEarnOnceStars(
+        save.starBalance,
+        save.starRunStarsByStage,
+        stageId,
+        Math.min(1, starsEarned)
+      );
+      const triggerRedirect = shouldRedirectToStyleShopOnFirstStar(
+        prevTotal,
+        preview.delta,
+        Boolean(save.firstStarShopRedirectDone)
+      );
+      updateSave((prev) => {
+        const applied = applyEarnOnceStars(
+          prev.starBalance,
+          prev.starRunStarsByStage,
+          stageId,
+          Math.min(1, starsEarned)
+        );
+        const prevBest = prev.starRunBestTimeByStage[stageId];
+        return {
+          ...prev,
+          starBalance: applied.nextBalance,
+          starRunStarsByStage: applied.nextRecord,
+          starRunBestTimeByStage: {
+            ...prev.starRunBestTimeByStage,
+            [stageId]:
+              prevBest === undefined ? elapsedMs : Math.min(prevBest, elapsedMs),
+          },
+          firstStarShopRedirectDone: prev.firstStarShopRedirectDone || triggerRedirect,
+        };
+      });
+      if (triggerRedirect) {
+        scheduleFirstStarShopRedirect('koko');
+      }
+      return preview.delta;
+    },
+    [save, updateSave, scheduleFirstStarShopRedirect]
+  );
+
   const magicBlocksStars = useMemo(() => getTotalStars(save), [save]);
   const memoryStars = useMemo(() => getMemoryTotalStars(save), [save]);
   const colorPopStars = useMemo(() => getColorPopTotalStars(save), [save]);
+  const starRunStars = useMemo(() => getStarRunTotalStars(save), [save]);
 
   const goHome = useCallback(() => {
     clearShopRedirectTimer();
@@ -318,7 +363,7 @@ export default function App() {
 
   return (
     <I18nProvider locale={activeLocale} onChangeLocale={handleChangeLocale}>
-      <div className="relative flex h-full w-full flex-col overflow-hidden">
+      <div className="relative flex h-dvh max-h-dvh w-full flex-col overflow-hidden">
         <div
           className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat"
           style={{
@@ -345,6 +390,7 @@ export default function App() {
               magicBlocksStars={magicBlocksStars}
               memoryMatchStars={memoryStars}
               colorPopStars={colorPopStars}
+              starRunStars={starRunStars}
               unlockedLevel={save.unlockedLevel}
               equippedByCharacter={save.equippedByCharacter}
               muted={save.muted}
@@ -363,6 +409,11 @@ export default function App() {
                 sound.unlock();
                 sound.playClick();
                 setScreen('COLOR_POP');
+              }}
+              onOpenStarRun={() => {
+                sound.unlock();
+                sound.playClick();
+                setScreen('STAR_RUN');
               }}
               onOpenStyleShop={() => {
                 clearShopRedirectTimer();
@@ -438,6 +489,21 @@ export default function App() {
               muted={save.muted}
               musicMuted={save.musicMuted}
               onStageComplete={handleColorPopStageComplete}
+              onCelebrationBurst={handleCelebrationBurst}
+              onToggleMute={handleToggleMute}
+              onToggleMusic={handleToggleMusic}
+              onBackToPortal={goHome}
+            />
+          )}
+
+          {screen === 'STAR_RUN' && (
+            <StarRunGame
+              starsByStage={save.starRunStarsByStage}
+              bestTimeByStage={save.starRunBestTimeByStage}
+              outfit={save.equippedByCharacter.koko}
+              muted={save.muted}
+              musicMuted={save.musicMuted}
+              onStageComplete={handleStarRunStageComplete}
               onCelebrationBurst={handleCelebrationBurst}
               onToggleMute={handleToggleMute}
               onToggleMusic={handleToggleMusic}

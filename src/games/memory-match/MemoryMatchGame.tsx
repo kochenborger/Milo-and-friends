@@ -83,9 +83,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
     boardWrapRef,
     stage.cols,
     stage.rows,
-    12,
-    12,
-    520,
+    22,
+    24,
+    640,
     view === 'PLAY'
   );
 
@@ -276,7 +276,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
         </div>
 
         <div className="flex min-w-0 flex-col items-center text-center">
-          <h1 className="max-w-full truncate font-display text-lg font-bold leading-tight text-[#7c2d12] sm:text-xl">
+          <h1 className="max-w-full truncate font-display text-base font-bold leading-tight text-[#7c2d12] sm:text-xl">
             {view === 'PLAY'
               ? `${stage.id} · ${stageName(stage)}`
               : t.memoryMatch.title}
@@ -329,7 +329,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       </header>
 
       {view === 'STAGES' && (
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+        <main className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
           <section className="flex shrink-0 flex-col items-center gap-4 rounded-[32px] border-2 border-white/90 bg-white/85 p-4 shadow-[0_10px_24px_rgba(124,45,18,0.12)] sm:flex-row sm:p-5">
             <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-3xl border-3 border-[#fdba74] bg-[#ffedd5] sm:h-28 sm:w-40">
               {!artFailed ? (
@@ -462,9 +462,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       )}
 
       {view === 'PLAY' && (
-        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-8">
-          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[540px] lg:flex-none lg:justify-center">
-            <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#7c2d12] tabular-nums sm:text-sm lg:hidden">
+        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2 pt-1.5 sm:px-6 sm:landscape:flex-row sm:landscape:justify-center sm:landscape:gap-5 lg:flex-row lg:justify-center lg:gap-8">
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-hidden sm:landscape:h-full lg:h-full lg:max-w-[660px] lg:flex-none lg:justify-center">
+            <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#7c2d12] tabular-nums sm:text-sm sm:landscape:hidden lg:hidden">
               <span>
                 {moves} {t.common.flips}
               </span>
@@ -480,10 +480,11 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
               className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5"
             >
               <div
-                className="grid shrink-0 rounded-[24px] border-3 border-[#fdba74] bg-[#fff7ed]/92 p-2 shadow-[0_8px_0_#ea9a53,0_14px_24px_rgba(124,45,18,0.16)]"
+                className="grid max-h-full max-w-full shrink-0 rounded-[24px] border-3 border-[#fdba74] bg-[#fff7ed]/92 p-2 shadow-[0_8px_0_#ea9a53,0_14px_24px_rgba(124,45,18,0.16)]"
                 style={{
-                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(90vw, 380px)',
-                  height: boardFit.height > 0 ? `${boardFit.height}px` : 'min(90vw, 320px)',
+                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(88vw, 380px)',
+                  height: boardFit.height > 0 ? `${boardFit.height}px` : undefined,
+                  aspectRatio: `${stage.cols} / ${stage.rows}`,
                   gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
                   gridTemplateRows: `repeat(${stage.rows}, minmax(0, 1fr))`,
                   gap: stage.rows >= 5 || stage.cols >= 5 ? '5px' : '8px',
@@ -534,7 +535,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
               </div>
             </div>
 
-            <div className="flex min-h-[26px] shrink-0 items-center justify-center">
+            <div className="flex min-h-[22px] shrink-0 items-center justify-center">
               {peeking && (
                 <p className="rounded-xl border-2 border-[#f59e0b] bg-[#fef08a] px-3 py-0.5 text-center text-xs font-extrabold text-[#713f12] shadow-sm">
                   {t.memoryMatch.peekNotice}
@@ -543,9 +544,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
             </div>
           </div>
 
-          <aside className="flex w-full shrink-0 flex-col items-center gap-2.5 lg:w-68 lg:rounded-[32px] lg:border-2 lg:border-white/85 lg:bg-white/85 lg:p-6 lg:shadow-[0_12px_28px_rgba(124,45,18,0.14)] lg:backdrop-blur-md">
-            <div className="flex items-center gap-3 lg:flex-col lg:text-center">
-              <div className="h-16 w-16 shrink-0 rounded-2xl border-2 border-[#fed7aa] bg-[#fff7ed] p-0.5 shadow-sm lg:h-32 lg:w-32 lg:rounded-3xl">
+          <aside className="flex w-full shrink-0 flex-col items-center gap-2 sm:landscape:w-44 sm:landscape:rounded-3xl sm:landscape:border-2 sm:landscape:border-white/85 sm:landscape:bg-white/85 sm:landscape:p-3 sm:landscape:shadow-[0_10px_24px_rgba(124,45,18,0.14)] lg:w-68 lg:rounded-[32px] lg:border-2 lg:border-white/85 lg:bg-white/85 lg:p-6 lg:shadow-[0_12px_28px_rgba(124,45,18,0.14)] lg:backdrop-blur-md">
+            <div className="flex items-center gap-2.5 sm:landscape:flex-col sm:landscape:text-center lg:flex-col lg:text-center">
+              <div className="h-11 w-11 shrink-0 rounded-2xl border-2 border-[#fed7aa] bg-[#fff7ed] p-0.5 shadow-sm sm:h-14 sm:w-14 sm:landscape:max-lg:h-16 sm:landscape:max-lg:w-16 lg:h-32 lg:w-32 lg:rounded-3xl">
                 <PlayerSprite
                   character="pip"
                   facing="DOWN"
@@ -554,18 +555,18 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                   outfit={equippedByCharacter.pip}
                 />
               </div>
-              <div className="text-left lg:text-center">
-                <p className="font-display text-lg font-bold text-[#7c2d12] lg:text-xl">
+              <div className="text-left sm:landscape:text-center lg:text-center">
+                <p className="font-display text-base font-bold leading-tight text-[#7c2d12] sm:text-lg lg:text-xl">
                   {pipMood === 'win'
                     ? t.memoryMatch.hooray
                     : pipMood === 'cheer'
                       ? t.memoryMatch.niceMatch
                       : 'Pip'}
                 </p>
-                <p className="hidden text-2xl font-bold text-[#7c2d12] font-display tabular-nums lg:block">
+                <p className="hidden font-display text-xl font-bold text-[#7c2d12] tabular-nums sm:landscape:block lg:block lg:text-2xl">
                   {moves} {t.common.flips}
                 </p>
-                <p className="text-xs font-extrabold text-[#9a3412] tabular-nums">
+                <p className="text-[11px] font-extrabold text-[#9a3412] tabular-nums sm:text-xs">
                   {fmt(t.memoryMatch.parSummary, {
                     par3: stage.par3,
                     par2: stage.par2,
@@ -574,12 +575,12 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
               </div>
             </div>
 
-            <div className="grid w-full max-w-[300px] grid-cols-2 gap-2">
+            <div className="grid w-full max-w-[300px] grid-cols-2 gap-2 sm:landscape:max-lg:grid-cols-1">
               <button
                 type="button"
                 disabled={won || locked || peeking}
                 onClick={handleHint}
-                className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-3 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45"
+                className="toy-btn flex h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-3 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45 lg:h-12"
               >
                 <Lightbulb className="h-4 w-4" />
                 <span>{t.common.hint}</span>
@@ -587,7 +588,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
               <button
                 type="button"
                 onClick={handleRestart}
-                className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#fed7aa] bg-white px-3 font-display text-sm font-bold text-[#7c2d12] shadow-[0_4px_0_#ea9a53]"
+                className="toy-btn flex h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#fed7aa] bg-white px-3 font-display text-sm font-bold text-[#7c2d12] shadow-[0_4px_0_#ea9a53] lg:h-12"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{t.common.restart}</span>

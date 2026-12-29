@@ -12,6 +12,7 @@ import {
 import { COLOR_POP_MAX_STARS, COLOR_POP_STAGES } from '../games/color-pop/colorPopLogic';
 import { LEVELS, TOTAL_POSSIBLE_STARS } from '../games/magic-blocks/levels';
 import { MEMORY_MAX_STARS, MEMORY_STAGES } from '../games/memory-match/memoryLogic';
+import { STAR_RUN_MAX_STARS, STAR_RUN_STAGES } from '../games/star-run/starRunLogic';
 import { useI18n } from '../i18n/context';
 import { PWAInstallButton } from '../shared/components/PWAInstallButton';
 import { PlayerSprite } from '../shared/components/Sprites';
@@ -21,12 +22,14 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 const MAGIC_BLOCKS_ART = '/src/assets/images/title_mascot_blocks_1798409987746.jpg';
 const MEMORY_MATCH_ART = '/src/assets/images/card_memory_match_pip_1798420298868.jpg';
 const COLOR_POP_ART = '/src/assets/images/card_color_pop_luna_1798420299551.jpg';
+const STAR_RUN_ART = '/src/assets/images/card_star_run_koko_1798564381374.jpg';
 
 interface PortalHomeProps {
   starBalance: number;
   magicBlocksStars: number;
   memoryMatchStars: number;
   colorPopStars: number;
+  starRunStars: number;
   unlockedLevel: number;
   equippedByCharacter: Record<CharacterId, MiloOutfit>;
   muted: boolean;
@@ -34,6 +37,7 @@ interface PortalHomeProps {
   onOpenMagicBlocks: () => void;
   onOpenMemoryMatch: () => void;
   onOpenColorPop: () => void;
+  onOpenStarRun: () => void;
   onOpenStyleShop: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
@@ -60,6 +64,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
   magicBlocksStars,
   memoryMatchStars,
   colorPopStars,
+  starRunStars,
   unlockedLevel,
   equippedByCharacter,
   muted,
@@ -67,6 +72,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
   onOpenMagicBlocks,
   onOpenMemoryMatch,
   onOpenColorPop,
+  onOpenStarRun,
   onOpenStyleShop,
   onToggleMute,
   onToggleMusic,
@@ -121,6 +127,20 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
       btnClass: 'bg-[#9333ea] shadow-[0_3px_0_#6d28d9]',
       onClick: onOpenColorPop,
     },
+    {
+      id: 'koko',
+      title: t.portal.starRunTitle,
+      friendName: 'Koko',
+      subtitle: fmt(t.portal.stagesCount, { count: STAR_RUN_STAGES.length }),
+      art: STAR_RUN_ART,
+      stars: starRunStars,
+      maxStars: STAR_RUN_MAX_STARS,
+      ctaLabel: t.common.play,
+      borderClass: 'border-[#10b981]',
+      shadowClass: 'shadow-[0_8px_0_#047857,0_14px_24px_rgba(6,78,59,0.16)]',
+      btnClass: 'bg-[#059669] shadow-[0_3px_0_#047857]',
+      onClick: onOpenStarRun,
+    },
   ];
 
   return (
@@ -171,13 +191,13 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
         <section className="flex items-center justify-between gap-2.5 rounded-[24px] border-2 border-white/90 bg-white/85 px-3 py-2.5 shadow-[0_8px_20px_rgba(32,68,46,0.11)] backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
             <div className="flex shrink-0 items-end -space-x-2.5">
-              {(['pip', 'milo', 'luna'] as CharacterId[]).map((charId, idx) => (
+              {(['pip', 'milo', 'luna', 'koko'] as CharacterId[]).map((charId, idx) => (
                 <div
                   key={charId}
                   className={`rounded-2xl border-2 border-white bg-[#dff4ff] p-0.5 shadow-[0_3px_0_#a9d5eb] ${
                     idx === 1
-                      ? 'z-10 h-13 w-13 sm:h-15 sm:w-15'
-                      : 'h-10 w-10 sm:h-12 sm:w-12'
+                      ? 'z-10 h-12 w-12 sm:h-14 sm:w-14'
+                      : 'h-9 w-9 sm:h-11 sm:w-11'
                   }`}
                 >
                   <PlayerSprite
@@ -219,14 +239,22 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
             </h2>
             <span className="text-xs font-extrabold text-[#496346] tabular-nums">
               {fmt(t.portal.gamesCountSummary, {
-                games: 3,
-                stars: magicBlocksStars + memoryMatchStars + colorPopStars,
-                max: TOTAL_POSSIBLE_STARS + MEMORY_MAX_STARS + COLOR_POP_MAX_STARS,
+                games: 4,
+                stars:
+                  magicBlocksStars +
+                  memoryMatchStars +
+                  colorPopStars +
+                  starRunStars,
+                max:
+                  TOTAL_POSSIBLE_STARS +
+                  MEMORY_MAX_STARS +
+                  COLOR_POP_MAX_STARS +
+                  STAR_RUN_MAX_STARS,
               })}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
             {gameCards.map((card) => (
               <button
                 key={card.id}

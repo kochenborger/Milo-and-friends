@@ -252,6 +252,25 @@ class SoundEngine {
     this.vibrate(14);
   }
 
+  playStarPickup() {
+    this.playTone(740, 1080, 0.085, 'sine', 0.11, 0);
+    this.playTone(1046.5, 1320, 0.09, 'triangle', 0.06, 0.03);
+    this.vibrate(8);
+  }
+
+  playPowerUp() {
+    this.playTone(523.25, 659.25, 0.11, 'triangle', 0.13, 0);
+    this.playTone(659.25, 880, 0.12, 'triangle', 0.13, 0.07);
+    this.playTone(880, 1174.66, 0.24, 'sine', 0.14, 0.14);
+    this.vibrate([18, 22, 30]);
+  }
+
+  playGameOver() {
+    this.playTone(330, 260, 0.16, 'triangle', 0.12, 0);
+    this.playTone(260, 180, 0.24, 'sawtooth', 0.075, 0.12);
+    this.vibrate([40, 35, 60]);
+  }
+
   playWin(stars: number) {
     const notes =
       stars === 3

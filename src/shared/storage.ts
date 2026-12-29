@@ -25,6 +25,7 @@ const VALID_IDS_BY_CHARACTER: Record<CharacterId, Set<string>> = {
   milo: new Set(SHOP_ITEMS.filter((i) => i.character === 'milo').map((i) => i.id)),
   pip: new Set(SHOP_ITEMS.filter((i) => i.character === 'pip').map((i) => i.id)),
   luna: new Set(SHOP_ITEMS.filter((i) => i.character === 'luna').map((i) => i.id)),
+  koko: new Set(SHOP_ITEMS.filter((i) => i.character === 'koko').map((i) => i.id)),
 };
 
 const DEFAULT_SAVE: SaveData = {
@@ -35,6 +36,8 @@ const DEFAULT_SAVE: SaveData = {
   memoryBestMovesByStage: {},
   colorPopStarsByStage: {},
   colorPopBestScoreByStage: {},
+  starRunStarsByStage: {},
+  starRunBestTimeByStage: {},
   muted: false,
   musicMuted: false,
   locale: undefined,
@@ -64,16 +67,26 @@ export function getColorPopTotalStars(
   return sumRecord(data.colorPopStarsByStage);
 }
 
+export function getStarRunTotalStars(
+  data: Pick<SaveData, 'starRunStarsByStage'>
+): number {
+  return sumRecord(data.starRunStarsByStage);
+}
+
 export function getPlatformTotalStars(
   data: Pick<
     SaveData,
-    'starsByLevel' | 'memoryStarsByStage' | 'colorPopStarsByStage'
+    | 'starsByLevel'
+    | 'memoryStarsByStage'
+    | 'colorPopStarsByStage'
+    | 'starRunStarsByStage'
   >
 ): number {
   return (
     getTotalStars(data) +
     getMemoryTotalStars(data) +
-    getColorPopTotalStars(data)
+    getColorPopTotalStars(data) +
+    getStarRunTotalStars(data)
   );
 }
 
@@ -129,10 +142,21 @@ export function migrateSaveData(parsed: Partial<SaveData> | null | undefined): S
     parsed.colorPopStarsByStage && typeof parsed.colorPopStarsByStage === 'object'
       ? parsed.colorPopStarsByStage
       : {};
+  const starRunStarsByStage: Record<number, number> = {};
+  if (parsed.starRunStarsByStage && typeof parsed.starRunStarsByStage === 'object') {
+    for (const [k, v] of Object.entries(parsed.starRunStarsByStage)) {
+      const stageId = Number(k);
+      if (Number.isInteger(stageId) && stageId >= 1 && typeof v === 'number' && Number.isFinite(v)) {
+        const clamped = Math.max(0, Math.min(1, Math.floor(v)));
+        if (clamped > 0) starRunStarsByStage[stageId] = clamped;
+      }
+    }
+  }
   const earnedSoFar =
     sumRecord(starsByLevel) +
     sumRecord(memoryStarsByStage) +
-    sumRecord(colorPopStarsByStage);
+    sumRecord(colorPopStarsByStage) +
+    sumRecord(starRunStarsByStage);
 
   const ownedByCharRaw =
     parsed.ownedItemsByCharacter && typeof parsed.ownedItemsByCharacter === 'object'
@@ -143,9 +167,10 @@ export function migrateSaveData(parsed: Partial<SaveData> | null | undefined): S
     milo: new Set(DEFAULT_OWNED_BY_CHARACTER.milo),
     pip: new Set(DEFAULT_OWNED_BY_CHARACTER.pip),
     luna: new Set(DEFAULT_OWNED_BY_CHARACTER.luna),
+    koko: new Set(DEFAULT_OWNED_BY_CHARACTER.koko),
   };
 
-  for (const charId of ['milo', 'pip', 'luna'] as CharacterId[]) {
+  for (const charId of ['milo', 'pip', 'luna', 'koko'] as CharacterId[]) {
     const arr = ownedByCharRaw?.[charId];
     if (Array.isArray(arr)) {
       for (const id of arr) {
@@ -180,6 +205,7 @@ export function migrateSaveData(parsed: Partial<SaveData> | null | undefined): S
     ),
     pip: sanitizeOutfitForCharacter('pip', equippedByCharRaw?.pip, ownedSets.pip),
     luna: sanitizeOutfitForCharacter('luna', equippedByCharRaw?.luna, ownedSets.luna),
+    koko: sanitizeOutfitForCharacter('koko', equippedByCharRaw?.koko, ownedSets.koko),
   };
 
   return {
@@ -204,6 +230,12 @@ export function migrateSaveData(parsed: Partial<SaveData> | null | undefined): S
       typeof parsed.colorPopBestScoreByStage === 'object'
         ? parsed.colorPopBestScoreByStage
         : {},
+    starRunStarsByStage,
+    starRunBestTimeByStage:
+      parsed.starRunBestTimeByStage &&
+      typeof parsed.starRunBestTimeByStage === 'object'
+        ? parsed.starRunBestTimeByStage
+        : {},
     muted: Boolean(parsed.muted),
     musicMuted: Boolean(parsed.musicMuted),
     locale: isValidLocale(parsed.locale) ? parsed.locale : undefined,
@@ -215,6 +247,7 @@ export function migrateSaveData(parsed: Partial<SaveData> | null | undefined): S
       milo: [...ownedSets.milo],
       pip: [...ownedSets.pip],
       luna: [...ownedSets.luna],
+      koko: [...ownedSets.koko],
     },
     equippedByCharacter,
     firstStarShopRedirectDone:

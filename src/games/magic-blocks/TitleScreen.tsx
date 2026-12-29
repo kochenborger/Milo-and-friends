@@ -41,9 +41,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-between px-4 pb-3 pt-safe">
+    <div className="relative flex h-full w-full flex-col items-center justify-between overflow-hidden px-4 pb-3 pt-safe">
       {/* Compact top bar with Back to Hub */}
-      <header className="flex w-full max-w-5xl items-center justify-between py-2">
+      <header className="flex w-full max-w-5xl shrink-0 items-center justify-between py-2">
         <button
           type="button"
           onClick={onBackToPortal}
@@ -89,8 +89,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </header>
 
       {/* Center hero showcase */}
-      <main className="flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-5 lg:flex-row lg:gap-12">
-        <div className="animate-float-slow relative w-[min(56vw,230px)] shrink-0 sm:w-[270px] lg:w-[340px]">
+      <main className="flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 overflow-y-auto py-2 sm:landscape:flex-row sm:landscape:gap-8 lg:flex-row lg:gap-12">
+        <div className="animate-float-slow relative w-[min(52vw,210px)] shrink-0 sm:w-[250px] sm:landscape:max-lg:w-[190px] lg:w-[340px]">
           <div className="overflow-hidden rounded-[36px] border-4 border-white bg-[#d8f1ff] shadow-[0_14px_30px_rgba(32,74,98,0.22),0_6px_0_#a9d5eb]">
             {!imgFailed ? (
               <img

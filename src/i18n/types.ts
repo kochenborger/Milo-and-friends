@@ -81,6 +81,7 @@ export interface TranslationDict {
     magicBlocksTitle: string;
     memoryMatchTitle: string;
     colorPopTitle: string;
+    starRunTitle: string;
   };
   shop: {
     title: string;
@@ -112,6 +113,7 @@ export interface TranslationDict {
       milo: string;
       pip: string;
       luna: string;
+      koko: string;
     };
     firstStarBanner: string;
     firstBuyTag: string;
@@ -193,6 +195,20 @@ export interface TranslationDict {
     maxStarsStage: string;
     chapters: Record<number, string>;
     stages: Record<number, string>;
+  };
+  starRun: {
+    title: string;
+    withKoko: string;
+    mapShort: string;
+    tunnelBadge: string;
+    invisibleTimer: string;
+    boardAria: string;
+    controlsAria: string;
+    winTitle: string;
+    ghostLoseTitle: string;
+    bombLoseTitle: string;
+    tryAgainHint: string;
+    worlds: Record<number, string>;
   };
   privacy: {
     title: string;

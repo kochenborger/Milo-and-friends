@@ -152,11 +152,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   return (
     <div
-      className={`relative mx-auto shrink-0 rounded-[26px] p-2 sm:p-2.5 ${
+      className={`relative mx-auto w-fit max-w-full shrink-0 rounded-[26px] p-2 sm:p-2.5 ${
         bumping ? 'animate-bump-shake' : ''
       }`}
       style={{
-        width: fitWidth && fitWidth > 0 ? `${fitWidth}px` : 'min(92vw, 500px)',
         backgroundColor: theme.frameOuter,
         boxShadow: `0 8px 0 ${theme.frameShadow}, 0 16px 26px rgba(28, 42, 32, 0.24)`,
         border: `3px solid ${theme.frameShadow}`,
@@ -177,8 +176,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           onPointerCancel={() => {
             pointerStart.current = null;
           }}
-          className="relative w-full select-none overflow-hidden rounded-[14px] touch-none cursor-pointer"
+          className="relative max-h-full max-w-full select-none overflow-hidden rounded-[14px] touch-none cursor-pointer"
           style={{
+            width: fitWidth && fitWidth > 0 ? `${fitWidth}px` : 'min(84vw, 440px)',
             height: fitHeight && fitHeight > 0 ? `${fitHeight}px` : undefined,
             aspectRatio: `${parsed.width} / ${parsed.height}`,
             backgroundColor: theme.floorDark,

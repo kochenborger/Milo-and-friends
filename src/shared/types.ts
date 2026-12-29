@@ -1,13 +1,14 @@
 import { Locale } from '../i18n/types';
 
-export type CharacterId = 'milo' | 'pip' | 'luna';
+export type CharacterId = 'milo' | 'pip' | 'luna' | 'koko';
 
 export type PortalScreen =
   | 'PORTAL'
   | 'STYLE_SHOP'
   | 'MAGIC_BLOCKS'
   | 'MEMORY_MATCH'
-  | 'COLOR_POP';
+  | 'COLOR_POP'
+  | 'STAR_RUN';
 
 export type ShopCategory = 'hat' | 'scarf' | 'outfit' | 'costume' | 'accessory';
 
@@ -29,7 +30,13 @@ export type HatId =
   | 'witch_hat'
   | 'fairy_tiara'
   | 'space_bubble'
-  | 'star_crown';
+  | 'star_crown'
+  | 'eucalyptus_cap'
+  | 'bush_hat'
+  | 'explorer_hat'
+  | 'leaf_crown'
+  | 'koala_helmet'
+  | 'sun_visor';
 
 export type ScarfId =
   | 'orange'
@@ -46,7 +53,12 @@ export type ScarfId =
   | 'lavender_bow'
   | 'rainbow'
   | 'bat_cape'
-  | 'fairy_wings';
+  | 'fairy_wings'
+  | 'eucalyptus_scarf'
+  | 'teal_bandana'
+  | 'sunset_scarf'
+  | 'outback_cape'
+  | 'star_cape';
 
 export type OutfitId =
   | 'none'
@@ -61,7 +73,11 @@ export type OutfitId =
   | 'ribbon_dress'
   | 'cloud_sweater'
   | 'star_dress'
-  | 'royal_gown';
+  | 'royal_gown'
+  | 'safari_vest'
+  | 'cozy_hoodie'
+  | 'rail_jacket'
+  | 'jungle_poncho';
 
 export type CostumeId =
   | 'none'
@@ -74,7 +90,8 @@ export type CostumeId =
   | 'robin'
   | 'witch'
   | 'valkyrie'
-  | 'fairy';
+  | 'fairy'
+  | 'explorer';
 
 export type AccessoryId =
   | 'none'
@@ -92,7 +109,12 @@ export type AccessoryId =
   | 'star_wand'
   | 'mini_broom'
   | 'heart_glasses'
-  | 'moon_purse';
+  | 'moon_purse'
+  | 'eucalyptus_pin'
+  | 'compass'
+  | 'boomerang'
+  | 'star_basket'
+  | 'aviator_goggles';
 
 export interface MiloOutfit {
   hat: HatId;
@@ -129,6 +151,8 @@ export interface SaveData {
   memoryBestMovesByStage: Record<number, number>;
   colorPopStarsByStage: Record<number, number>;
   colorPopBestScoreByStage: Record<number, number>;
+  starRunStarsByStage: Record<number, number>;
+  starRunBestTimeByStage: Record<number, number>;
   muted: boolean;
   musicMuted: boolean;
   /** Preferred UI language; auto-detected from device locale when unset */

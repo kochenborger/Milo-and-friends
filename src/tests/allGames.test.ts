@@ -67,9 +67,28 @@ import {
   shouldRedirectToStyleShopOnFirstStar,
 } from '../shared/shop';
 import {
+  createInitialGhosts,
+  createStarRunMap,
+  evaluateHazardHit,
+  getReachableTiles,
+  getWorldSpeeds,
+  INVISIBILITY_DURATION_MS,
+  isWallAt,
+  STAR_RUN_MAPS_PER_WORLD,
+  STAR_RUN_MAX_STARS,
+  STAR_RUN_STAGES,
+  STAR_RUN_WORLDS,
+  STAR_RUN_WORLDS_COUNT,
+  stepGhost,
+  stepKoala,
+  wrapCoordX,
+} from '../games/star-run/starRunLogic';
+import { StarRunEntityState } from '../games/star-run/types';
+import {
   getColorPopTotalStars,
   getMemoryTotalStars,
   getPlatformTotalStars,
+  getStarRunTotalStars,
   getTotalStars,
   migrateSaveData,
 } from '../shared/storage';
@@ -611,12 +630,12 @@ test('Color Pop: resolveColorPopPostMove enforces one board per stage (no mid-st
 });
 
 /* ==================== 4. SHOP & EXCLUSIVE OUTFITS TESTS ==================== */
-test('Style Shop & Friends: 84 exclusive per-character items, costumes, and 1-star starter items', () => {
+test('Style Shop & Friends: 112 exclusive per-character items, costumes, and 1-star starter items', () => {
   assert.deepEqual(
     FRIENDS.map((f) => f.id),
-    ['milo', 'pip', 'luna']
+    ['milo', 'pip', 'luna', 'koko']
   );
-  assert.equal(SHOP_ITEMS.length, 84);
+  assert.equal(SHOP_ITEMS.length, 112);
   assert.ok(SHOP_CATEGORIES.some((c) => c.id === 'costume'));
 
   const ids = new Set<string>();
@@ -693,9 +712,11 @@ test('Style Shop & Outfits: exclusive ownership, WRONG_CHARACTER guard, costumes
   assert.ok(wallet.ownedItemsByCharacter.milo.includes('milo_costume_warrior'));
   assert.equal(wallet.ownedItemsByCharacter.pip.includes('milo_costume_warrior'), false);
   assert.equal(wallet.ownedItemsByCharacter.luna.includes('milo_costume_warrior'), false);
+  assert.equal(wallet.ownedItemsByCharacter.koko.includes('milo_costume_warrior'), false);
   assert.equal(wallet.equippedByCharacter.milo.costume, 'warrior');
   assert.equal(wallet.equippedByCharacter.pip.costume, 'none');
   assert.equal(wallet.equippedByCharacter.luna.costume, 'none');
+  assert.equal(wallet.equippedByCharacter.koko.costume, 'none');
 
   // Duplicate buy blocked
   const doubleBuy = buyShopItem(wallet, 'milo_costume_warrior', 'milo');
@@ -734,7 +755,7 @@ test('Style Shop & Outfits: exclusive ownership, WRONG_CHARACTER guard, costumes
     equippedByCharacter: cloneDefaultEquippedByCharacter(),
   };
 
-  // Unique (character, category, itemKey) across all 84 items
+  // Unique (character, category, itemKey) across all 112 items
   const comboKeys = new Set<string>();
   for (const item of SHOP_ITEMS) {
     const combo = `${item.character}:${item.category}:${item.itemKey}`;
@@ -770,6 +791,27 @@ test('Style Shop & Outfits: exclusive ownership, WRONG_CHARACTER guard, costumes
   assert.equal(lunaUnequipCostume.ok, true);
   assert.equal(lunaUnequipCostume.state.equippedByCharacter.luna.costume, 'none');
   assert.equal(lunaUnequipCostume.state.equippedByCharacter.luna.hat, 'daisy_crown');
+
+  // Koko exclusive wardrobe isolation + buy/equip/toggle round-trip
+  assert.equal(buyShopItem(pipLunaWallet, 'koko_costume_explorer', 'milo').reason, 'WRONG_CHARACTER');
+  assert.equal(equipShopItem(pipLunaWallet, 'koko_hat_bush_hat', 'luna').reason, 'WRONG_CHARACTER');
+  const kokoExplorer = buyShopItem(pipLunaWallet, 'koko_costume_explorer', 'koko');
+  assert.equal(kokoExplorer.ok, true);
+  pipLunaWallet = kokoExplorer.state;
+  assert.equal(pipLunaWallet.equippedByCharacter.koko.costume, 'explorer');
+  assert.equal(pipLunaWallet.ownedItemsByCharacter.milo.includes('koko_costume_explorer'), false);
+  assert.equal(pipLunaWallet.ownedItemsByCharacter.pip.includes('koko_costume_explorer'), false);
+  assert.equal(pipLunaWallet.ownedItemsByCharacter.luna.includes('koko_costume_explorer'), false);
+
+  const kokoBushHat = buyShopItem(pipLunaWallet, 'koko_hat_bush_hat', 'koko');
+  assert.equal(kokoBushHat.ok, true);
+  pipLunaWallet = kokoBushHat.state;
+  assert.equal(pipLunaWallet.equippedByCharacter.koko.costume, 'none');
+  assert.equal(pipLunaWallet.equippedByCharacter.koko.hat, 'bush_hat');
+
+  const kokoReEquip = equipShopItem(pipLunaWallet, 'koko_costume_explorer', 'koko');
+  assert.equal(kokoReEquip.ok, true);
+  assert.equal(kokoReEquip.state.equippedByCharacter.koko.costume, 'explorer');
 });
 
 /* ==================== 5. EARN-ONCE STARS & SAVE MIGRATION TESTS ==================== */
@@ -830,6 +872,7 @@ test('Save migration: upgrades legacy save to exclusive wardrobes without leakin
   assert.equal(getTotalStars(migrated), 8);
   assert.equal(getMemoryTotalStars(migrated), 5);
   assert.equal(getColorPopTotalStars(migrated), 5);
+  assert.equal(getStarRunTotalStars(migrated), 0);
   assert.equal(getPlatformTotalStars(migrated), 18);
   assert.equal(migrated.starBalance, 18);
   assert.equal(migrated.firstStarShopRedirectDone, true);
@@ -839,38 +882,46 @@ test('Save migration: upgrades legacy save to exclusive wardrobes without leakin
   assert.ok(migrated.ownedItemsByCharacter.milo.includes('milo_outfit_overalls'));
   assert.equal(migrated.ownedItemsByCharacter.pip.includes('milo_hat_sunhat'), false);
   assert.equal(migrated.ownedItemsByCharacter.luna.includes('milo_hat_sunhat'), false);
+  assert.equal(migrated.ownedItemsByCharacter.koko.includes('milo_hat_sunhat'), false);
   assert.equal(migrated.equippedByCharacter.milo.hat, 'sunhat');
   assert.equal(migrated.equippedByCharacter.milo.outfit, 'overalls');
   assert.deepEqual(migrated.equippedByCharacter.pip, DEFAULT_OUTFIT_BY_CHARACTER.pip);
   assert.deepEqual(migrated.equippedByCharacter.luna, DEFAULT_OUTFIT_BY_CHARACTER.luna);
+  assert.deepEqual(migrated.equippedByCharacter.koko, DEFAULT_OUTFIT_BY_CHARACTER.koko);
 
   // Tampered save: unowned/cross-character items & invalid values must be sanitized out
   const tampered = migrateSaveData({
     unlockedLevel: -5,
     starBalance: -99,
     starsByLevel: { 1: 2 },
+    starRunStarsByStage: { 1: 1, 2: 5 },
     locale: 'xx-ZZ' as never,
     ownedItemsByCharacter: {
       milo: ['luna_costume_witch', 'invalid_item_id'],
       pip: ['milo_costume_warrior'],
       luna: ['pip_hat_acorn_cap'],
+      koko: ['milo_costume_warrior'],
     },
     equippedByCharacter: {
       milo: { hat: 'dragon_hood', scarf: 'orange', outfit: 'overalls', costume: 'warrior', accessory: 'none' },
       pip: { hat: 'cozy_beanie', scarf: 'autumn_scarf', outfit: 'none', costume: 'wizard_costume', accessory: 'none' },
       luna: { hat: 'not_real' as never, scarf: 'berry_scarf', outfit: 'none', costume: 'witch', accessory: 'none' },
+      koko: { hat: 'bush_hat', scarf: 'eucalyptus_scarf', outfit: 'none', costume: 'explorer', accessory: 'none' },
     },
   });
   assert.equal(tampered.unlockedLevel, 1);
-  assert.equal(tampered.starBalance, 2);
+  assert.equal(tampered.starBalance, 4);
+  assert.equal(getStarRunTotalStars(tampered), 2);
   assert.equal(tampered.locale, undefined);
   assert.equal(tampered.ownedItemsByCharacter.milo.includes('luna_costume_witch'), false);
   assert.equal(tampered.ownedItemsByCharacter.milo.includes('invalid_item_id'), false);
   assert.equal(tampered.ownedItemsByCharacter.pip.includes('milo_costume_warrior'), false);
   assert.equal(tampered.ownedItemsByCharacter.luna.includes('pip_hat_acorn_cap'), false);
+  assert.equal(tampered.ownedItemsByCharacter.koko.includes('milo_costume_warrior'), false);
   assert.deepEqual(tampered.equippedByCharacter.milo, DEFAULT_OUTFIT_BY_CHARACTER.milo);
   assert.deepEqual(tampered.equippedByCharacter.pip, DEFAULT_OUTFIT_BY_CHARACTER.pip);
   assert.deepEqual(tampered.equippedByCharacter.luna, DEFAULT_OUTFIT_BY_CHARACTER.luna);
+  assert.deepEqual(tampered.equippedByCharacter.koko, DEFAULT_OUTFIT_BY_CHARACTER.koko);
 });
 
 test('Rewarded video stars: adds +1 star safely without affecting stage records', () => {
@@ -945,9 +996,139 @@ test('i18n: en-US, es, and pt-BR dictionaries have full parity for all 10 worlds
       assert.ok(dict.colorPop.chapters[id], `${locale} missing color pop chapter ${id}`);
     }
 
+    for (let id = 0; id < 20; id++) {
+      assert.ok(dict.starRun.worlds[id], `${locale} missing star run world ${id}`);
+    }
+
     for (let id = 1; id <= 6; id++) {
       assert.ok(dict.memoryMatch.stages[id], `${locale} missing memory stage ${id}`);
       assert.ok(dict.colorPop.stages[id], `${locale} missing color pop stage ${id}`);
     }
   }
+});
+
+/* ==================== 7. STAR RUN (KOKO) TESTS ==================== */
+test('Star Run: 20 worlds x 6 maps = 120 maps with exact ghost, tunnel, speed, power-up, and bomb progression', () => {
+  assert.equal(STAR_RUN_WORLDS_COUNT, 20);
+  assert.equal(STAR_RUN_MAPS_PER_WORLD, 6);
+  assert.equal(STAR_RUN_WORLDS.length, 20);
+  assert.equal(STAR_RUN_STAGES.length, 120);
+  assert.equal(STAR_RUN_MAX_STARS, 120);
+  assert.equal(INVISIBILITY_DURATION_MS, 10_000);
+
+  // Speed increased by default and bumps clearly at W6 (Space) and W7 (Kitchen)
+  const w1 = getWorldSpeeds(0);
+  const w5 = getWorldSpeeds(4);
+  const w6 = getWorldSpeeds(5);
+  const w7 = getWorldSpeeds(6);
+  assert.ok(w1.koalaSpeed >= 6.5, 'World 1 koala should start at brisk default speed (>= 6.5)');
+  assert.ok(w1.ghostSpeed >= 4.0, 'World 1 ghosts should start at brisk default speed (>= 4.0)');
+  assert.ok(w6.koalaSpeed > w5.koalaSpeed, 'World 6 koala must be faster than World 5');
+  assert.ok(w6.ghostSpeed > w5.ghostSpeed, 'World 6 ghosts must be faster than World 5');
+  assert.ok(w7.koalaSpeed > w6.koalaSpeed, 'World 7 koala must be faster than World 6');
+  assert.ok(w7.ghostSpeed > w6.ghostSpeed, 'World 7 ghosts must be faster than World 6');
+  for (let w = 0; w < STAR_RUN_WORLDS_COUNT; w += 1) {
+    const sp = getWorldSpeeds(w);
+    assert.ok(sp.koalaSpeed > sp.ghostSpeed, `World ${w + 1} Koko must outrun ghosts`);
+  }
+
+  STAR_RUN_STAGES.forEach((stage, idx) => {
+    assert.equal(stage.id, idx + 1, 'Stage IDs must be sequential 1..120');
+    const worldNum = stage.world + 1;
+    const expectedGhosts = worldNum <= 5 ? worldNum : 6;
+    const expectedTunnels = worldNum >= 6;
+    const expectedHazards = worldNum >= 8 ? worldNum - 7 : 0;
+
+    assert.equal(stage.ghostCount, expectedGhosts, `World ${worldNum} ghost count mismatch`);
+    assert.equal(stage.hasTunnels, expectedTunnels, `World ${worldNum} tunnel flag mismatch`);
+    assert.equal(stage.powerCount, expectedHazards, `World ${worldNum} powerCount mismatch`);
+    assert.equal(stage.bombCount, expectedHazards, `World ${worldNum} bombCount mismatch`);
+
+    const map = createStarRunMap(stage);
+    assert.equal(map.ghostSpawns.length, expectedGhosts, `Stage ${stage.id} ghostSpawns mismatch`);
+    assert.equal(map.powers.length, expectedHazards, `Stage ${stage.id} powers mismatch`);
+    assert.equal(map.bombs.length, expectedHazards, `Stage ${stage.id} bombs mismatch`);
+    assert.ok(map.stars.length > 0, `Stage ${stage.id} must contain collectible stars`);
+    assert.equal(isWallAt(map, map.koalaSpawn.x, map.koalaSpawn.y), false);
+
+    // Reachability check via BFS ensures every star and power-up is collectible
+    const reachableSet = new Set(
+      getReachableTiles(map, map.koalaSpawn).map((c) => `${c.x},${c.y}`)
+    );
+    for (const s of map.stars) {
+      assert.ok(reachableSet.has(`${s.x},${s.y}`), `Stage ${stage.id} star (${s.x},${s.y}) unreachable`);
+    }
+    for (const p of map.powers) {
+      assert.ok(reachableSet.has(`${p.x},${p.y}`), `Stage ${stage.id} power (${p.x},${p.y}) unreachable`);
+    }
+
+    // Safe spawn distance from ghosts and bombs
+    for (const g of map.ghostSpawns) {
+      const dist = Math.abs(g.x - map.koalaSpawn.x) + Math.abs(g.y - map.koalaSpawn.y);
+      assert.ok(dist >= 3, `Stage ${stage.id} ghost spawned too close to Koko`);
+    }
+    for (const b of map.bombs) {
+      const dist = Math.abs(b.x - map.koalaSpawn.x) + Math.abs(b.y - map.koalaSpawn.y);
+      assert.ok(dist >= 2, `Stage ${stage.id} bomb spawned too close to Koko`);
+    }
+
+    // Edge wrap tunnel openings match hasTunnels strictly
+    if (expectedTunnels) {
+      assert.deepEqual(map.tunnelRows, [5]);
+      assert.equal(isWallAt(map, 0, 5), false);
+      assert.equal(isWallAt(map, map.cols - 1, 5), false);
+    } else {
+      assert.deepEqual(map.tunnelRows, []);
+      assert.equal(isWallAt(map, 0, 5), true);
+      assert.equal(isWallAt(map, map.cols - 1, 5), true);
+    }
+  });
+});
+
+test('Star Run: movement stops at walls, tunnels wrap on W6+, ghosts roam freely, and invisibility shields ghosts & bombs', () => {
+  // Tunnel wrap helper
+  assert.equal(wrapCoordX(-0.6, 5, 15, [5]), 14.5);
+  assert.equal(wrapCoordX(14.6, 5, 15, [5]), -0.5);
+  assert.equal(wrapCoordX(-0.6, 5, 15, []), 0);
+  assert.equal(wrapCoordX(14.6, 5, 15, []), 14);
+
+  // Koko stops cleanly at a wall (bottom edge row 9 -> moving DOWN hits row 10 wall)
+  const w1Map = createStarRunMap(STAR_RUN_STAGES[0]);
+  let koala: StarRunEntityState = {
+    x: w1Map.koalaSpawn.x,
+    y: w1Map.koalaSpawn.y,
+    dir: 'DOWN',
+    queuedDir: 'DOWN',
+    moving: true,
+    runPhase: 0,
+  };
+  for (let i = 0; i < 20; i += 1) {
+    koala = stepKoala(w1Map, koala, 0.04);
+  }
+  assert.equal(koala.moving, false, 'Koko must stop when running into a wall');
+  assert.equal(isWallAt(w1Map, Math.round(koala.x), Math.round(koala.y)), false);
+
+  // Ghosts on W8 roam continuously for many ticks without ever entering a wall
+  const w8Map = createStarRunMap(STAR_RUN_STAGES[42]); // W8 map 1
+  const rng = makeSeededRng(2026);
+  let ghosts = createInitialGhosts(w8Map);
+  assert.equal(ghosts.length, 6);
+  for (let step = 0; step < 120; step += 1) {
+    ghosts = ghosts.map((g) => stepGhost(w8Map, g, w8Map.koalaSpawn, 0.04, rng));
+    for (const g of ghosts) {
+      const gx = Math.round(g.x);
+      const gy = Math.round(g.y);
+      if (gx >= 0 && gx < w8Map.cols && gy >= 0 && gy < w8Map.rows) {
+        assert.equal(isWallAt(w8Map, gx, gy), false, `Ghost entered wall at (${gx},${gy})`);
+      }
+    }
+  }
+
+  // Invisibility protects Koko from both ghosts and bombs for 10s
+  const koalaPos = { x: 5, y: 5 };
+  assert.equal(evaluateHazardHit(koalaPos, [{ x: 5.1, y: 5 }], [], 0), 'GHOST');
+  assert.equal(evaluateHazardHit(koalaPos, [], [{ x: 5.1, y: 5 }], 0), 'BOMB');
+  assert.equal(evaluateHazardHit(koalaPos, [{ x: 5.1, y: 5 }], [{ x: 5.1, y: 5 }], 10_000), null);
+  assert.equal(evaluateHazardHit(koalaPos, [{ x: 5.1, y: 5 }], [{ x: 5.1, y: 5 }], 1), null);
+  assert.equal(evaluateHazardHit(koalaPos, [{ x: 9, y: 9 }], [{ x: 1, y: 1 }], 0), null);
 });

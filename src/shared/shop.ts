@@ -11,6 +11,7 @@ export const FRIENDS: FriendMeta[] = [
   { id: 'milo', name: 'Milo', species: 'Bunny', gameTitle: 'Magic Blocks' },
   { id: 'pip', name: 'Pip', species: 'Fox', gameTitle: 'Memory Match' },
   { id: 'luna', name: 'Luna', species: 'Kitten', gameTitle: 'Color Pop' },
+  { id: 'koko', name: 'Koko', species: 'Koala', gameTitle: 'Star Run' },
 ];
 
 export const DEFAULT_OUTFIT_BY_CHARACTER: Record<CharacterId, MiloOutfit> = {
@@ -31,6 +32,13 @@ export const DEFAULT_OUTFIT_BY_CHARACTER: Record<CharacterId, MiloOutfit> = {
   luna: {
     hat: 'blossom_beret',
     scarf: 'berry_scarf',
+    outfit: 'none',
+    costume: 'none',
+    accessory: 'none',
+  },
+  koko: {
+    hat: 'eucalyptus_cap',
+    scarf: 'eucalyptus_scarf',
     outfit: 'none',
     costume: 'none',
     accessory: 'none',
@@ -152,12 +160,48 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'luna_accessory_mini_broom', character: 'luna', category: 'accessory', itemKey: 'mini_broom', name: 'Mini Broom', price: 8, description: 'Cute wooden flying broom' },
   { id: 'luna_accessory_heart_glasses', character: 'luna', category: 'accessory', itemKey: 'heart_glasses', name: 'Heart Shades', price: 11, description: 'Rose-tinted heart frames' },
   { id: 'luna_accessory_moon_purse', character: 'luna', category: 'accessory', itemKey: 'moon_purse', name: 'Moon Satchel', price: 14, description: 'Crescent golden pouch' },
+
+  // ==================== KOKO (KOALA) — 28 EXCLUSIVE ITEMS ====================
+  // Hats
+  { id: 'koko_hat_eucalyptus_cap', character: 'koko', category: 'hat', itemKey: 'eucalyptus_cap', name: 'Eucalyptus Cap', price: 0, description: 'Koko’s leafy green cap' },
+  { id: 'koko_hat_bush_hat', character: 'koko', category: 'hat', itemKey: 'bush_hat', name: 'Trail Hat', price: 1, description: 'Cozy wide-brim forest hat' },
+  { id: 'koko_hat_explorer_hat', character: 'koko', category: 'hat', itemKey: 'explorer_hat', name: 'Safari Hat', price: 5, description: 'Ready for wild adventures' },
+  { id: 'koko_hat_leaf_crown', character: 'koko', category: 'hat', itemKey: 'leaf_crown', name: 'Leaf Crown', price: 9, description: 'Golden eucalyptus wreath' },
+  { id: 'koko_hat_koala_helmet', character: 'koko', category: 'hat', itemKey: 'koala_helmet', name: 'Speed Helmet', price: 12, description: 'Striped star-runner helm' },
+  { id: 'koko_hat_sun_visor', character: 'koko', category: 'hat', itemKey: 'sun_visor', name: 'Sky Visor', price: 16, description: 'Sunny turquoise racing visor' },
+  // Scarves
+  { id: 'koko_scarf_eucalyptus_scarf', character: 'koko', category: 'scarf', itemKey: 'eucalyptus_scarf', name: 'Mint Scarf', price: 0, description: 'Koko’s cozy striped scarf' },
+  { id: 'koko_scarf_teal_bandana', character: 'koko', category: 'scarf', itemKey: 'teal_bandana', name: 'Breeze Bandana', price: 1, description: 'Light ocean runner scarf' },
+  { id: 'koko_scarf_sunset_scarf', character: 'koko', category: 'scarf', itemKey: 'sunset_scarf', name: 'Sunset Scarf', price: 6, description: 'Warm amber striped knit' },
+  { id: 'koko_scarf_outback_cape', character: 'koko', category: 'scarf', itemKey: 'outback_cape', name: 'Trail Cape', price: 10, description: 'Forest-green adventure cape' },
+  { id: 'koko_scarf_star_cape', character: 'koko', category: 'scarf', itemKey: 'star_cape', name: 'Comet Cape', price: 14, description: 'Twinkling night-sky cape' },
+  // Outfits
+  { id: 'koko_outfit_none', character: 'koko', category: 'outfit', itemKey: 'none', name: 'Classic Fur', price: 0, description: 'Soft silver koala fur' },
+  { id: 'koko_outfit_safari_vest', character: 'koko', category: 'outfit', itemKey: 'safari_vest', name: 'Safari Vest', price: 1, description: 'Handy khaki runner vest' },
+  { id: 'koko_outfit_cozy_hoodie', character: 'koko', category: 'outfit', itemKey: 'cozy_hoodie', name: 'Mint Hoodie', price: 5, description: 'Soft zip-up forest hoodie' },
+  { id: 'koko_outfit_rail_jacket', character: 'koko', category: 'outfit', itemKey: 'rail_jacket', name: 'Track Jacket', price: 8, description: 'Speedy blue & gold jacket' },
+  { id: 'koko_outfit_jungle_poncho', character: 'koko', category: 'outfit', itemKey: 'jungle_poncho', name: 'Leaf Poncho', price: 13, description: 'Patterned woodland poncho' },
+  // Costumes
+  { id: 'koko_costume_none', character: 'koko', category: 'costume', itemKey: 'none', name: 'Mix & Match', price: 0, description: 'Wear your custom clothes' },
+  { id: 'koko_costume_explorer', character: 'koko', category: 'costume', itemKey: 'explorer', name: 'Star Explorer', price: 4, description: 'Safari hat, vest & compass' },
+  { id: 'koko_costume_pirate', character: 'koko', category: 'costume', itemKey: 'pirate', name: 'Island Pirate', price: 9, description: 'Tricorne hat & captain coat' },
+  { id: 'koko_costume_warrior', character: 'koko', category: 'costume', itemKey: 'warrior', name: 'Leaf Knight', price: 12, description: 'Armor, plume helm & shield' },
+  { id: 'koko_costume_astronaut', character: 'koko', category: 'costume', itemKey: 'astronaut', name: 'Astro Koala', price: 15, description: 'Space suit & glass visor' },
+  { id: 'koko_costume_vampire', character: 'koko', category: 'costume', itemKey: 'vampire', name: 'Cozy Vampire', price: 18, description: 'Velvet cape & cute fangs' },
+  // Accessories
+  { id: 'koko_accessory_none', character: 'koko', category: 'accessory', itemKey: 'none', name: 'None', price: 0, description: 'Clean and simple' },
+  { id: 'koko_accessory_eucalyptus_pin', character: 'koko', category: 'accessory', itemKey: 'eucalyptus_pin', name: 'Leaf Pin', price: 1, description: 'Fresh eucalyptus twig pin' },
+  { id: 'koko_accessory_compass', character: 'koko', category: 'accessory', itemKey: 'compass', name: 'Star Compass', price: 5, description: 'Golden maze pathfinder' },
+  { id: 'koko_accessory_boomerang', character: 'koko', category: 'accessory', itemKey: 'boomerang', name: 'Sky Boomerang', price: 8, description: 'Painted wooden boomerang' },
+  { id: 'koko_accessory_star_basket', character: 'koko', category: 'accessory', itemKey: 'star_basket', name: 'Star Basket', price: 11, description: 'Woven basket full of stars' },
+  { id: 'koko_accessory_aviator_goggles', character: 'koko', category: 'accessory', itemKey: 'aviator_goggles', name: 'Speed Goggles', price: 14, description: 'Brass racing goggles' },
 ];
 
 export const DEFAULT_OWNED_BY_CHARACTER: Record<CharacterId, string[]> = {
   milo: SHOP_ITEMS.filter((i) => i.character === 'milo' && i.price === 0).map((i) => i.id),
   pip: SHOP_ITEMS.filter((i) => i.character === 'pip' && i.price === 0).map((i) => i.id),
   luna: SHOP_ITEMS.filter((i) => i.character === 'luna' && i.price === 0).map((i) => i.id),
+  koko: SHOP_ITEMS.filter((i) => i.character === 'koko' && i.price === 0).map((i) => i.id),
 };
 
 export const DEFAULT_OWNED_ITEMS: string[] = DEFAULT_OWNED_BY_CHARACTER.milo;
@@ -176,6 +220,7 @@ export function cloneDefaultOwnedByCharacter(): Record<CharacterId, string[]> {
     milo: [...DEFAULT_OWNED_BY_CHARACTER.milo],
     pip: [...DEFAULT_OWNED_BY_CHARACTER.pip],
     luna: [...DEFAULT_OWNED_BY_CHARACTER.luna],
+    koko: [...DEFAULT_OWNED_BY_CHARACTER.koko],
   };
 }
 
@@ -184,6 +229,7 @@ export function cloneDefaultEquippedByCharacter(): Record<CharacterId, MiloOutfi
     milo: { ...DEFAULT_OUTFIT_BY_CHARACTER.milo },
     pip: { ...DEFAULT_OUTFIT_BY_CHARACTER.pip },
     luna: { ...DEFAULT_OUTFIT_BY_CHARACTER.luna },
+    koko: { ...DEFAULT_OUTFIT_BY_CHARACTER.koko },
   };
 }
 

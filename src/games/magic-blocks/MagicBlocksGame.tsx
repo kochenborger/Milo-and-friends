@@ -91,14 +91,14 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
   const winTimerRef = useRef<number | null>(null);
   const boardWrapRef = useRef<HTMLDivElement | null>(null);
 
-  // Reserve outer frame chrome (approx 28px horizontally and vertically)
+  // Reserve exact outer frame + border + inner padding chrome (38px H, 46px V incl. drop shadow)
   const boardFit = useBoardFit(
     boardWrapRef,
     parsed.width,
     parsed.height,
-    36,
     38,
-    540,
+    46,
+    680,
     view === 'PLAY'
   );
 
@@ -448,15 +448,15 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
         </div>
 
         <div className="flex min-w-0 flex-col items-center text-center">
-          <h1 className="max-w-full truncate font-display text-lg font-bold leading-tight text-[#254421] sm:text-xl">
+          <h1 className="max-w-full truncate font-display text-base font-bold leading-tight text-[#254421] sm:text-xl">
             {fmt(t.magicBlocks.levelLabel, { id: level.id, name: level.name })}
           </h1>
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#4a5d46] tabular-nums">
-            <span>{fmt(t.common.worldLabel, { world: level.world + 1 })}</span>
+          <div className="flex max-w-full items-center gap-1.5 truncate text-[11px] font-extrabold text-[#4a5d46] tabular-nums sm:gap-2 sm:text-xs">
+            <span className="shrink-0">{fmt(t.common.worldLabel, { world: level.world + 1 })}</span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
+            <span className="hidden truncate sm:inline">{worldCopy.name}</span>
             <span aria-hidden="true">·</span>
-            <span>{worldCopy.name}</span>
-            <span aria-hidden="true">·</span>
-            <span>
+            <span className="shrink-0">
               {fmt(t.magicBlocks.starsProgress, {
                 filled: targetsFilled,
                 total: parsed.totalTargets,
@@ -497,9 +497,9 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-10">
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[580px] lg:flex-none lg:justify-center">
-          <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#2e482b] tabular-nums sm:text-sm lg:hidden">
+      <main className="flex min-h-0 flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2 pt-1.5 sm:px-6 sm:landscape:flex-row sm:landscape:justify-center sm:landscape:gap-6 lg:flex-row lg:justify-center lg:gap-10">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-hidden sm:landscape:h-full lg:h-full lg:max-w-[720px] lg:flex-none lg:justify-center">
+          <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#2e482b] tabular-nums sm:text-sm sm:landscape:hidden lg:hidden">
             <span>
               {moves} {t.common.moves}
             </span>
@@ -526,14 +526,14 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
               hintDir={hintDir}
               deadlockedIds={deadlockedIds}
               outfit={outfit}
-              fitWidth={boardFit.width > 0 ? boardFit.width + 28 : undefined}
+              fitWidth={boardFit.width > 0 ? boardFit.width : undefined}
               fitHeight={boardFit.height > 0 ? boardFit.height : undefined}
               onSwipe={handleDirectMove}
               onTileTap={handleTileTap}
             />
           </div>
 
-          <div className="flex min-h-[28px] shrink-0 items-center justify-center">
+          <div className="flex min-h-[24px] shrink-0 items-center justify-center">
             {(deadlockedIds.size > 0 ||
               hintMessage ||
               (parsed.colorMatch && moves === 0)) &&
@@ -548,23 +548,23 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col items-center gap-2.5 lg:w-72 lg:rounded-[32px] lg:border-2 lg:border-white/80 lg:bg-white/80 lg:p-6 lg:shadow-[0_12px_28px_rgba(32,58,36,0.14)] lg:backdrop-blur-md">
-          <div className="hidden w-full flex-col items-center border-b border-[#dbe7d5] pb-4 text-center lg:flex">
-            <span className="font-display text-3xl font-bold text-[#254421] tabular-nums">
+        <aside className="flex w-full shrink-0 flex-col items-center gap-2 sm:landscape:w-44 sm:landscape:rounded-3xl sm:landscape:border-2 sm:landscape:border-white/80 sm:landscape:bg-white/82 sm:landscape:p-3 sm:landscape:shadow-[0_10px_24px_rgba(32,58,36,0.14)] lg:w-72 lg:rounded-[32px] lg:border-2 lg:border-white/80 lg:bg-white/80 lg:p-6 lg:shadow-[0_12px_28px_rgba(32,58,36,0.14)] lg:backdrop-blur-md">
+          <div className="hidden w-full flex-col items-center border-b border-[#dbe7d5] pb-3 text-center sm:landscape:flex lg:flex lg:pb-4">
+            <span className="font-display text-2xl font-bold text-[#254421] tabular-nums lg:text-3xl">
               {moves} {t.common.moves}
             </span>
-            <span className="mt-1 flex items-center gap-1 text-xs font-extrabold text-[#785100] tabular-nums">
+            <span className="mt-0.5 flex items-center gap-1 text-[11px] font-extrabold text-[#785100] tabular-nums lg:mt-1 lg:text-xs">
               <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
               {fmt(t.magicBlocks.parSummary, { par3: level.par3, par2: level.par2 })}
             </span>
           </div>
 
-          <div className="grid w-full max-w-[340px] grid-cols-3 gap-2">
+          <div className="grid w-full max-w-[340px] grid-cols-3 gap-2 sm:landscape:max-lg:grid-cols-1">
             <button
               type="button"
               disabled={history.length === 0 || won}
               onClick={handleUndo}
-              className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#d4c8ae] bg-white px-2 font-display text-sm font-bold text-[#3f3728] shadow-[0_4px_0_#bfb08f] disabled:opacity-45 whitespace-nowrap"
+              className="toy-btn flex h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#d4c8ae] bg-white px-2 font-display text-sm font-bold text-[#3f3728] shadow-[0_4px_0_#bfb08f] disabled:opacity-45 whitespace-nowrap lg:h-12"
             >
               <Undo2 className="h-4 w-4 shrink-0" />
               <span>{t.common.undo}</span>
@@ -574,7 +574,7 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
               type="button"
               disabled={won}
               onClick={handleHint}
-              className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-2 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45 whitespace-nowrap"
+              className="toy-btn flex h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-2 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45 whitespace-nowrap lg:h-12"
             >
               <Lightbulb className="h-4 w-4 shrink-0" />
               <span>{t.common.hint}</span>
@@ -583,7 +583,7 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
             <button
               type="button"
               onClick={handleRestart}
-              className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#d4c8ae] bg-white px-2 font-display text-sm font-bold text-[#3f3728] shadow-[0_4px_0_#bfb08f] whitespace-nowrap"
+              className="toy-btn flex h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#d4c8ae] bg-white px-2 font-display text-sm font-bold text-[#3f3728] shadow-[0_4px_0_#bfb08f] whitespace-nowrap lg:h-12"
             >
               <RotateCcw className="h-4 w-4 shrink-0" />
               <span>{t.common.restart}</span>

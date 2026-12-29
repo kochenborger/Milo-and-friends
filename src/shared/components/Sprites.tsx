@@ -11,20 +11,24 @@ import { StorybookFriend } from './StorybookFriend';
 export { ShopItemArt };
 
 /**
- * Milo (bunny), Pip (fox), and Luna (kitten) rendered via the upgraded
- * StorybookFriend illustration engine with live combinable outfits.
+ * Milo (bunny), Pip (fox), Luna (kitten), and Koko (koala) rendered via the upgraded
+ * StorybookFriend illustration engine with live combinable outfits and running animation.
  */
 export const PlayerSprite: React.FC<{
   character?: CharacterId;
   facing: Direction;
   pushing: boolean;
   celebrating: boolean;
+  running?: boolean;
+  runPhase?: number;
   outfit?: MiloOutfit;
 }> = ({
   character = 'milo',
   facing,
   pushing,
   celebrating,
+  running = false,
+  runPhase = 0,
   outfit = DEFAULT_OUTFIT,
 }) => (
   <StorybookFriend
@@ -32,6 +36,8 @@ export const PlayerSprite: React.FC<{
     facing={facing}
     pushing={pushing}
     celebrating={celebrating}
+    running={running}
+    runPhase={runPhase}
     outfit={outfit}
   />
 );
