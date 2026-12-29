@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ColorPopGame } from './games/color-pop/ColorPopGame';
 import { LEVELS } from './games/magic-blocks/levels';
 import { MagicBlocksGame } from './games/magic-blocks/MagicBlocksGame';
@@ -17,16 +17,18 @@ import {
   applyEarnOnceStars,
   buyShopItem,
   equipShopItem,
+  shouldRedirectToStyleShopOnFirstStar,
 } from './shared/shop';
 import { sound } from './shared/sound';
 import {
   getColorPopTotalStars,
   getMemoryTotalStars,
+  getPlatformTotalStars,
   getTotalStars,
   loadSaveData,
   persistSaveData,
 } from './shared/storage';
-import { PortalScreen, SaveData, ShopItem } from './shared/types';
+import { CharacterId, PortalScreen, SaveData, ShopCategory, ShopItem } from './shared/types';
 
 const BG_MEADOW_URL = '/src/assets/images/bg_meadow_sky_1798409987273.jpg';
 
@@ -34,11 +36,26 @@ export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSaveData());
   const [screen, setScreen] = useState<PortalScreen>('PORTAL');
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [shopEntry, setShopEntry] = useState<{
+    character: CharacterId;
+    category: ShopCategory;
+    spotlight: boolean;
+  }>({ character: 'milo', category: 'hat', spotlight: false });
   const [confettiState, setConfettiState] = useState<{
     key: number;
     mode: 'sparkle' | 'celebration';
     origin: { x: number; y: number } | null;
   }>({ key: 0, mode: 'sparkle', origin: null });
+  const shopRedirectTimerRef = useRef<number | null>(null);
+
+  const clearShopRedirectTimer = useCallback(() => {
+    if (shopRedirectTimerRef.current !== null) {
+      window.clearTimeout(shopRedirectTimerRef.current);
+      shopRedirectTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearShopRedirectTimer(), [clearShopRedirectTimer]);
 
   const activeLocale: Locale = useMemo(
     () => resolveInitialLocale(save.locale),
@@ -88,8 +105,8 @@ export default function App() {
   }, [updateSave]);
 
   const handleBuyItem = useCallback(
-    (item: ShopItem) => {
-      const check = buyShopItem(save, item.id);
+    (item: ShopItem, character: CharacterId) => {
+      const check = buyShopItem(save, item.id, character);
       if (!check.ok) return;
       sound.unlock();
       sound.playBuy();
@@ -99,7 +116,7 @@ export default function App() {
         origin: { x: 0.5, y: 0.35 },
       }));
       updateSave((prev) => {
-        const result = buyShopItem(prev, item.id);
+        const result = buyShopItem(prev, item.id, character);
         return result.ok ? { ...prev, ...result.state } : prev;
       });
     },
@@ -107,13 +124,13 @@ export default function App() {
   );
 
   const handleEquipItem = useCallback(
-    (item: ShopItem) => {
-      const check = equipShopItem(save, item.id);
+    (item: ShopItem, character: CharacterId) => {
+      const check = equipShopItem(save, item.id, character);
       if (!check.ok) return;
       sound.unlock();
       sound.playClick();
       updateSave((prev) => {
-        const result = equipShopItem(prev, item.id);
+        const result = equipShopItem(prev, item.id, character);
         return result.ok ? { ...prev, ...result.state } : prev;
       });
     },
@@ -142,13 +159,35 @@ export default function App() {
     }));
   }, []);
 
+  const scheduleFirstStarShopRedirect = useCallback(
+    (sourceChar: CharacterId) => {
+      clearShopRedirectTimer();
+      shopRedirectTimerRef.current = window.setTimeout(() => {
+        shopRedirectTimerRef.current = null;
+        setShopEntry({
+          character: sourceChar,
+          category: 'accessory',
+          spotlight: true,
+        });
+        setScreen('STYLE_SHOP');
+      }, 1050);
+    },
+    [clearShopRedirectTimer]
+  );
+
   const handleMagicBlocksComplete = useCallback(
     (levelId: number, starsEarned: number, movesCount: number): number => {
+      const prevTotal = getPlatformTotalStars(save);
       const preview = applyEarnOnceStars(
         save.starBalance,
         save.starsByLevel,
         levelId,
         starsEarned
+      );
+      const triggerRedirect = shouldRedirectToStyleShopOnFirstStar(
+        prevTotal,
+        preview.delta,
+        Boolean(save.firstStarShopRedirectDone)
       );
       updateSave((prev) => {
         const applied = applyEarnOnceStars(
@@ -171,20 +210,30 @@ export default function App() {
             [levelId]:
               prevBest === undefined ? movesCount : Math.min(prevBest, movesCount),
           },
+          firstStarShopRedirectDone: prev.firstStarShopRedirectDone || triggerRedirect,
         };
       });
+      if (triggerRedirect) {
+        scheduleFirstStarShopRedirect('milo');
+      }
       return preview.delta;
     },
-    [save.starBalance, save.starsByLevel, updateSave]
+    [save, updateSave, scheduleFirstStarShopRedirect]
   );
 
   const handleMemoryStageComplete = useCallback(
     (stageId: number, starsEarned: number, movesCount: number): number => {
+      const prevTotal = getPlatformTotalStars(save);
       const preview = applyEarnOnceStars(
         save.starBalance,
         save.memoryStarsByStage,
         stageId,
         starsEarned
+      );
+      const triggerRedirect = shouldRedirectToStyleShopOnFirstStar(
+        prevTotal,
+        preview.delta,
+        Boolean(save.firstStarShopRedirectDone)
       );
       updateSave((prev) => {
         const applied = applyEarnOnceStars(
@@ -203,20 +252,30 @@ export default function App() {
             [stageId]:
               prevBest === undefined ? movesCount : Math.min(prevBest, movesCount),
           },
+          firstStarShopRedirectDone: prev.firstStarShopRedirectDone || triggerRedirect,
         };
       });
+      if (triggerRedirect) {
+        scheduleFirstStarShopRedirect('pip');
+      }
       return preview.delta;
     },
-    [save.starBalance, save.memoryStarsByStage, updateSave]
+    [save, updateSave, scheduleFirstStarShopRedirect]
   );
 
   const handleColorPopStageComplete = useCallback(
     (stageId: number, starsEarned: number, finalScore: number): number => {
+      const prevTotal = getPlatformTotalStars(save);
       const preview = applyEarnOnceStars(
         save.starBalance,
         save.colorPopStarsByStage,
         stageId,
         starsEarned
+      );
+      const triggerRedirect = shouldRedirectToStyleShopOnFirstStar(
+        prevTotal,
+        preview.delta,
+        Boolean(save.firstStarShopRedirectDone)
       );
       updateSave((prev) => {
         const applied = applyEarnOnceStars(
@@ -235,11 +294,15 @@ export default function App() {
             [stageId]:
               prevBest === undefined ? finalScore : Math.max(prevBest, finalScore),
           },
+          firstStarShopRedirectDone: prev.firstStarShopRedirectDone || triggerRedirect,
         };
       });
+      if (triggerRedirect) {
+        scheduleFirstStarShopRedirect('luna');
+      }
       return preview.delta;
     },
-    [save.starBalance, save.colorPopStarsByStage, updateSave]
+    [save, updateSave, scheduleFirstStarShopRedirect]
   );
 
   const magicBlocksStars = useMemo(() => getTotalStars(save), [save]);
@@ -247,9 +310,11 @@ export default function App() {
   const colorPopStars = useMemo(() => getColorPopTotalStars(save), [save]);
 
   const goHome = useCallback(() => {
+    clearShopRedirectTimer();
     sound.playClick();
+    setShopEntry((prev) => ({ ...prev, spotlight: false }));
     setScreen('PORTAL');
-  }, []);
+  }, [clearShopRedirectTimer]);
 
   return (
     <I18nProvider locale={activeLocale} onChangeLocale={handleChangeLocale}>
@@ -281,7 +346,7 @@ export default function App() {
               memoryMatchStars={memoryStars}
               colorPopStars={colorPopStars}
               unlockedLevel={save.unlockedLevel}
-              outfit={save.equipped}
+              equippedByCharacter={save.equippedByCharacter}
               muted={save.muted}
               musicMuted={save.musicMuted}
               onOpenMagicBlocks={() => {
@@ -300,8 +365,10 @@ export default function App() {
                 setScreen('COLOR_POP');
               }}
               onOpenStyleShop={() => {
+                clearShopRedirectTimer();
                 sound.unlock();
                 sound.playClick();
+                setShopEntry({ character: 'milo', category: 'costume', spotlight: false });
                 setScreen('STYLE_SHOP');
               }}
               onToggleMute={handleToggleMute}
@@ -316,8 +383,14 @@ export default function App() {
           {screen === 'STYLE_SHOP' && (
             <StyleShopScreen
               starBalance={save.starBalance}
-              ownedItems={save.ownedItems}
-              equipped={save.equipped}
+              ownedItemsByCharacter={save.ownedItemsByCharacter}
+              equippedByCharacter={save.equippedByCharacter}
+              initialCharacter={shopEntry.character}
+              initialCategory={shopEntry.category}
+              spotlightFirstBuy={shopEntry.spotlight}
+              onDismissSpotlight={() =>
+                setShopEntry((prev) => ({ ...prev, spotlight: false }))
+              }
               onBuy={handleBuyItem}
               onEquip={handleEquipItem}
               onEarnRewardedStar={handleEarnRewardedStar}
@@ -331,7 +404,7 @@ export default function App() {
               starsByLevel={save.starsByLevel}
               bestMovesByLevel={save.bestMovesByLevel}
               totalStars={magicBlocksStars}
-              outfit={save.equipped}
+              outfit={save.equippedByCharacter.milo}
               muted={save.muted}
               musicMuted={save.musicMuted}
               onLevelComplete={handleMagicBlocksComplete}
@@ -346,7 +419,7 @@ export default function App() {
             <MemoryMatchGame
               starsByStage={save.memoryStarsByStage}
               bestMovesByStage={save.memoryBestMovesByStage}
-              outfit={save.equipped}
+              equippedByCharacter={save.equippedByCharacter}
               muted={save.muted}
               musicMuted={save.musicMuted}
               onStageComplete={handleMemoryStageComplete}
@@ -361,7 +434,7 @@ export default function App() {
             <ColorPopGame
               starsByStage={save.colorPopStarsByStage}
               bestScoreByStage={save.colorPopBestScoreByStage}
-              outfit={save.equipped}
+              outfit={save.equippedByCharacter.luna}
               muted={save.muted}
               musicMuted={save.musicMuted}
               onStageComplete={handleColorPopStageComplete}

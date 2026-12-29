@@ -65,6 +65,7 @@ export interface TranslationDict {
     goHomeLabel: string;
     openLevelsLabel: string;
     openStagesLabel: string;
+    worldLabel: string;
   };
   portal: {
     title: string;
@@ -86,6 +87,7 @@ export interface TranslationDict {
     plusStars: string;
     plusStarsAria: string;
     sharedOutfitNote: string;
+    exclusiveBadge: string;
     equipped: string;
     equip: string;
     categoriesLabel: string;
@@ -94,6 +96,7 @@ export interface TranslationDict {
       hat: string;
       scarf: string;
       outfit: string;
+      costume: string;
       accessory: string;
     };
     adSuccess: string;
@@ -110,6 +113,9 @@ export interface TranslationDict {
       pip: string;
       luna: string;
     };
+    firstStarBanner: string;
+    firstBuyTag: string;
+    starterPriceTag: string;
     items: Record<string, { name: string; description: string }>;
   };
   magicBlocks: {
@@ -150,6 +156,8 @@ export interface TranslationDict {
     stageCompleteAria: string;
     superMemory: string;
     allPairsFound: string;
+    peekNotice: string;
+    noPeekLabel: string;
     chapters: Record<number, string>;
     stages: Record<number, string>;
   };
@@ -168,7 +176,8 @@ export interface TranslationDict {
     hintTapPrompt: string;
     greatPopNotice: string;
     shuffledNotice: string;
-    freshBoardNotice: string;
+    boardClearedNotice: string;
+    noMoreMovesNotice: string;
     blockAria: string;
     stageSummaryAria: string;
     rainbowMaster: string;
@@ -176,6 +185,12 @@ export interface TranslationDict {
     soClose: string;
     firstStarPrompt: string;
     finalScoreLine: string;
+    stonesCount: string;
+    stoneAria: string;
+    stoneTapNotice: string;
+    stageScoreLabel: string;
+    nextStarLabel: string;
+    maxStarsStage: string;
     chapters: Record<number, string>;
     stages: Record<number, string>;
   };

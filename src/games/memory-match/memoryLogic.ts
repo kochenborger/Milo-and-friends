@@ -13,11 +13,14 @@ export const MEMORY_ICON_POOL: MemoryCardIcon[] = [
   'butterfly',
   'cupcake',
   'balloon',
+  'crown',
+  'mushroom',
+  'berry',
 ];
 
-// 60 progressive stages (10 chapters × 6 stages).
-// Every stage guarantees cols * rows === pairs * 2, pairs <= MEMORY_ICON_POOL.length (12),
-// and par3 >= pairs (exact theoretical minimum flips is `pairs`).
+// 60 progressive stages (10 worlds × 6 stages).
+// Every new world escalates grid size, pair count, or removes opening peek time,
+// and strictly tightens flip targets while keeping par3 >= pairs.
 const MEMORY_CHAPTER_META: {
   name: string;
   cols: number;
@@ -25,17 +28,18 @@ const MEMORY_CHAPTER_META: {
   pairs: number;
   par3Base: number;
   par2Base: number;
+  previewMs: number;
 }[] = [
-  { name: 'Sunny Cards', cols: 3, rows: 2, pairs: 3, par3Base: 5, par2Base: 7 },
-  { name: 'Meadow Pairs', cols: 4, rows: 2, pairs: 4, par3Base: 7, par2Base: 10 },
-  { name: 'Picnic Blanket', cols: 4, rows: 3, pairs: 6, par3Base: 11, par2Base: 15 },
-  { name: 'Forest Friends', cols: 4, rows: 3, pairs: 6, par3Base: 9, par2Base: 13 },
-  { name: 'Rainbow Deck', cols: 4, rows: 4, pairs: 8, par3Base: 15, par2Base: 20 },
-  { name: 'Berry Garden', cols: 4, rows: 4, pairs: 8, par3Base: 13, par2Base: 18 },
-  { name: 'Cloud Library', cols: 4, rows: 5, pairs: 10, par3Base: 19, par2Base: 25 },
-  { name: 'Lantern Tales', cols: 4, rows: 5, pairs: 10, par3Base: 16, par2Base: 22 },
-  { name: 'Crystal Archive', cols: 4, rows: 6, pairs: 12, par3Base: 23, par2Base: 30 },
-  { name: 'Fox Master', cols: 4, rows: 6, pairs: 12, par3Base: 19, par2Base: 26 },
+  { name: 'Sunny Cards', cols: 3, rows: 2, pairs: 3, par3Base: 5, par2Base: 8, previewMs: 2000 },
+  { name: 'Meadow Pairs', cols: 4, rows: 2, pairs: 4, par3Base: 7, par2Base: 10, previewMs: 1600 },
+  { name: 'Picnic Blanket', cols: 5, rows: 2, pairs: 5, par3Base: 9, par2Base: 13, previewMs: 1300 },
+  { name: 'Forest Friends', cols: 4, rows: 3, pairs: 6, par3Base: 10, par2Base: 14, previewMs: 1000 },
+  { name: 'Rainbow Deck', cols: 4, rows: 4, pairs: 8, par3Base: 14, par2Base: 19, previewMs: 800 },
+  { name: 'Berry Garden', cols: 4, rows: 4, pairs: 8, par3Base: 12, par2Base: 17, previewMs: 0 },
+  { name: 'Cloud Library', cols: 5, rows: 4, pairs: 10, par3Base: 17, par2Base: 23, previewMs: 800 },
+  { name: 'Lantern Tales', cols: 5, rows: 4, pairs: 10, par3Base: 15, par2Base: 20, previewMs: 0 },
+  { name: 'Crystal Archive', cols: 4, rows: 6, pairs: 12, par3Base: 19, par2Base: 26, previewMs: 0 },
+  { name: 'Fox Master', cols: 5, rows: 6, pairs: 15, par3Base: 24, par2Base: 32, previewMs: 0 },
 ];
 
 const MEMORY_STAGE_SUFFIXES = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -65,6 +69,7 @@ export const MEMORY_STAGES: MemoryStageDef[] = Array.from({ length: 60 }, (_, id
     pairs: meta.pairs,
     par3,
     par2,
+    previewMs: meta.previewMs,
   };
 });
 
@@ -83,7 +88,6 @@ export function createMemoryDeck(
     deck.push({ id: nextId++, pairId: icon, icon, matched: false });
   }
 
-  // Fisher-Yates shuffle
   for (let i = deck.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];

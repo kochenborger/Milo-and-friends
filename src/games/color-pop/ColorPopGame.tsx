@@ -14,7 +14,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
-import { ColorPopTileSprite, PlayerSprite } from '../../shared/components/Sprites';
+import {
+  ColorPopStoneSprite,
+  ColorPopTileSprite,
+  PlayerSprite,
+} from '../../shared/components/Sprites';
+import { useBoardFit } from '../../shared/hooks/useBoardFit';
 import { sound } from '../../shared/sound';
 import { MiloOutfit } from '../../shared/types';
 import {
@@ -27,9 +32,9 @@ import {
   findLargestCluster,
   getColorPopStarsForScore,
   GridCoord,
-  hasValidMove,
+  isFixedStone,
+  resolveColorPopPostMove,
   scoreForClusterSize,
-  shuffleBoardPlayable,
 } from './colorPopLogic';
 import { ColorPopSnapshot, ColorPopStageDef, ColorPopTile } from './types';
 
@@ -82,10 +87,23 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
   const [starsEarned, setStarsEarned] = useState(0);
   const [newStarsAdded, setNewStarsAdded] = useState(0);
   const [artFailed, setArtFailed] = useState(false);
+  const [boardGen, setBoardGen] = useState(0);
 
   const moodTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const endTimerRef = useRef<number | null>(null);
+  const endedRef = useRef(false);
+  const boardWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const boardFit = useBoardFit(
+    boardWrapRef,
+    stage.cols,
+    stage.rows,
+    12,
+    12,
+    520,
+    view === 'PLAY'
+  );
 
   const clearTimers = useCallback(() => {
     if (moodTimerRef.current !== null) {
@@ -123,8 +141,10 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
   const startStage = useCallback(
     (target: ColorPopStageDef) => {
       clearTimers();
+      endedRef.current = false;
       setStage(target);
       setBoard(createColorPopBoard(target));
+      setBoardGen((g) => g + 1);
       setScore(0);
       setMovesLeft(target.moves);
       setHistory([]);
@@ -148,6 +168,8 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
 
   const finishStage = useCallback(
     (finalScore: number) => {
+      if (endedRef.current) return;
+      endedRef.current = true;
       const earned = getColorPopStarsForScore(stage, finalScore);
       setEnded(true);
       setStarsEarned(earned);
@@ -171,7 +193,15 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
 
   const handleTilePress = useCallback(
     (row: number, col: number) => {
-      if (ended || movesLeft <= 0) return;
+      if (endedRef.current || ended || movesLeft <= 0) return;
+      const cell = board[row]?.[col];
+      if (!cell) return;
+      if (isFixedStone(cell)) {
+        sound.unlock();
+        sound.playBump();
+        showTempNotice(t.colorPop.stoneTapNotice);
+        return;
+      }
       const cluster = findConnectedCluster(board, row, col);
       if (cluster.length < 2) {
         sound.unlock();
@@ -209,33 +239,29 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
         moodTimerRef.current = window.setTimeout(() => setLunaMood('idle'), 820);
       }
 
-      let finalBoard = poppedBoard;
-      if (nextMovesLeft > 0 && !hasValidMove(poppedBoard)) {
-        const shuffled = shuffleBoardPlayable(poppedBoard);
-        if (hasValidMove(shuffled)) {
-          finalBoard = shuffled;
-          sound.playShuffle();
-          showTempNotice(t.colorPop.shuffledNotice);
-        } else {
-          finalBoard = createColorPopBoard(stage);
-          sound.playShuffle();
-          showTempNotice(t.colorPop.freshBoardNotice);
-        }
+      const postMove = resolveColorPopPostMove(poppedBoard, nextMovesLeft);
+      if (postMove.shuffled) {
+        sound.playShuffle();
+        showTempNotice(t.colorPop.shuffledNotice);
+      } else if (postMove.finishReason === 'BOARD_CLEARED') {
+        showTempNotice(t.colorPop.boardClearedNotice);
+      } else if (postMove.finishReason === 'NO_MOVES_LEFT') {
+        showTempNotice(t.colorPop.noMoreMovesNotice);
       }
 
-      setBoard(finalBoard);
+      setBoard(postMove.board);
       setScore(nextScore);
       setMovesLeft(nextMovesLeft);
 
-      if (nextMovesLeft === 0) {
+      if (postMove.finished) {
         finishStage(nextScore);
       }
     },
-    [ended, movesLeft, board, score, stage, onCelebrationBurst, showTempNotice, finishStage, t.colorPop, fmt]
+    [ended, movesLeft, board, score, onCelebrationBurst, showTempNotice, finishStage, t.colorPop, fmt]
   );
 
   const handleUndo = useCallback(() => {
-    if (history.length === 0 || ended) return;
+    if (history.length === 0 || ended || endedRef.current) return;
     sound.unlock();
     sound.playUndo();
     const last = history[history.length - 1];
@@ -268,8 +294,20 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
     startStage(stage);
   }, [startStage, stage]);
 
-  const progressPct = Math.min(100, Math.round((score / stage.par3) * 100));
+  const maxPar = Math.max(1, stage.par3);
+  const progressPct = Math.min(100, (score / maxPar) * 100);
+  const star1Pct = (stage.targetScore / maxPar) * 100;
+  const star2Pct = (stage.par2 / maxPar) * 100;
   const currentStars = getColorPopStarsForScore(stage, score);
+  const worldNumber = Math.floor((stage.id - 1) / 6) + 1;
+  const nextMilestoneText =
+    currentStars >= 3
+      ? t.colorPop.maxStarsStage
+      : currentStars === 2
+        ? fmt(t.colorPop.nextStarLabel, { star: 3, target: stage.par3 })
+        : currentStars === 1
+          ? fmt(t.colorPop.nextStarLabel, { star: 2, target: stage.par2 })
+          : fmt(t.colorPop.nextStarLabel, { star: 1, target: stage.targetScore });
   const isLastStage = stage.id >= COLOR_POP_STAGES.length;
   const stageName = (s: ColorPopStageDef) => {
     if (t.colorPop.stages[s.id]) return t.colorPop.stages[s.id];
@@ -324,17 +362,24 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
               : t.colorPop.title}
           </h1>
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#6d28d9] tabular-nums">
-            <span>{t.colorPop.withLuna}</span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1">
-              <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
-              {view === 'PLAY'
-                ? fmt(t.colorPop.goalLabel, {
-                    score,
-                    target: stage.targetScore,
-                  })
-                : `${totalColorPopStars}/${COLOR_POP_MAX_STARS}`}
-            </span>
+            {view === 'PLAY' ? (
+              <>
+                <span>{fmt(t.common.worldLabel, { world: worldNumber })}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {movesLeft} {t.common.movesLeft}
+                </span>
+              </>
+            ) : (
+              <>
+                <span>{t.colorPop.withLuna}</span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
+                  {`${totalColorPopStars}/${COLOR_POP_MAX_STARS}`}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -441,6 +486,9 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
                         </h3>
                         <p className="text-[11px] font-bold text-[#6d28d9] tabular-nums">
                           {sample.id}–{chapterStages[chapterStages.length - 1].id} · {sample.cols}×{sample.rows} · {sample.moves} {t.common.pops}
+                          {sample.fixedCount > 0
+                            ? ` · ${fmt(t.colorPop.stonesCount, { count: sample.fixedCount })}`
+                            : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 text-sm font-extrabold text-[#785100] tabular-nums">
@@ -497,118 +545,207 @@ export const ColorPopGame: React.FC<ColorPopGameProps> = ({
       )}
 
       {view === 'PLAY' && (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-between gap-2 overflow-hidden px-3 pb-3 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-10">
-          <div className="flex w-full flex-1 flex-col items-center justify-center gap-2 lg:max-w-[540px] lg:flex-none">
-            <div className="flex w-full max-w-[420px] flex-col gap-1">
-              <div className="flex items-center justify-between text-xs font-extrabold text-[#4c1d95] tabular-nums sm:text-sm">
-                <span>
-                  {t.common.score}: {score}
+        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-8">
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[560px] lg:flex-none lg:justify-center">
+            {/* Stage-scoped Progress Meter */}
+            <div className="w-full max-w-[520px] shrink-0 rounded-2xl border-2 border-[#ddd6fe] bg-white/92 px-3 py-2 shadow-[0_4px_0_rgba(167,139,250,0.55)]">
+              <div className="mb-1 flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                <span className="flex items-center gap-1.5 text-[#4c1d95]">
+                  <span>{t.colorPop.stageScoreLabel}:</span>
+                  <span className="font-display text-base font-bold leading-none text-[#5b21b6]">
+                    {score} {t.common.pts}
+                  </span>
                 </span>
-                <span>
-                  {movesLeft} {t.common.movesLeft}
+                <span
+                  className={`truncate text-[11px] sm:text-xs ${
+                    currentStars >= 3 ? 'text-[#15803d]' : 'text-[#6d28d9]'
+                  }`}
+                >
+                  {nextMilestoneText}
                 </span>
               </div>
-              <div className="relative h-3.5 w-full overflow-hidden rounded-full border-2 border-[#c4b5fd] bg-white/90">
+
+              <div className="relative h-4 w-full overflow-visible rounded-full border-2 border-[#c4b5fd] bg-[#ede9fe]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#a855f7] to-[#4ade80] transition-all duration-200"
+                  className="h-full rounded-full bg-gradient-to-r from-[#a855f7] via-[#ec4899] to-[#22c55e] transition-all duration-200"
                   style={{ width: `${progressPct}%` }}
                 />
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-extrabold text-[#6d28d9] tabular-nums">
-                <span className={currentStars >= 1 ? 'text-[#15803d]' : ''}>
-                  1★ {stage.targetScore}
-                </span>
-                <span className={currentStars >= 2 ? 'text-[#15803d]' : ''}>
-                  2★ {stage.par2}
-                </span>
-                <span className={currentStars >= 3 ? 'text-[#15803d]' : ''}>
-                  3★ {stage.par3}
-                </span>
-              </div>
-            </div>
 
-            <div
-              className="relative grid w-full max-w-[420px] gap-1 rounded-[28px] border-3 border-[#c4b5fd] bg-[#f5f3ff]/92 p-2.5 shadow-[0_10px_0_#a78bfa,0_16px_30px_rgba(76,29,149,0.16)] sm:gap-1.5 sm:p-3"
-              style={{
-                gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
-              }}
-              onMouseLeave={() => setHoveredKeys(new Set())}
-            >
-              {board.map((rowArr, r) =>
-                rowArr.map((tile, c) => {
-                  const key = `${r},${c}`;
-                  if (!tile) {
-                    return (
-                      <div
-                        key={`empty-${r}-${c}`}
-                        className="aspect-square w-full rounded-xl bg-white/35"
-                        aria-hidden="true"
-                      />
-                    );
-                  }
-                  const isHighlighted = hoveredKeys.has(key);
-                  const isHinted = hintKeys.has(key);
-                  const isAnchor = hintAnchorKey === key;
-                  const dimmed = hasActiveHint && !isHinted;
-
+                {/* Proportional Star Milestone Ticks */}
+                {[
+                  { star: 1, pct: star1Pct, val: stage.targetScore },
+                  { star: 2, pct: star2Pct, val: stage.par2 },
+                  { star: 3, pct: 100, val: stage.par3 },
+                ].map((m) => {
+                  const reached = currentStars >= m.star;
                   return (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      onClick={() => handleTilePress(r, c)}
-                      onMouseEnter={() => {
-                        if (ended) return;
-                        const cluster = findConnectedCluster(board, r, c);
-                        setHoveredKeys(
-                          cluster.length >= 2 ? toKeySet(cluster) : new Set()
-                        );
-                      }}
-                      aria-label={fmt(t.colorPop.blockAria, { color: tile.color })}
-                      className={`toy-btn relative aspect-square w-full min-h-[36px] rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b] ${
-                        isHinted
-                          ? 'z-20 animate-hint-pop-bounce ring-3 ring-[#facc15] ring-offset-2 ring-offset-[#4c1d95]/40'
-                          : dimmed
-                            ? 'opacity-35 grayscale-[0.25] scale-[0.93]'
-                            : ''
-                      }`}
+                    <div
+                      key={m.star}
+                      className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                      style={{ left: `${m.pct}%` }}
                     >
-                      <ColorPopTileSprite
-                        color={tile.color}
-                        highlighted={isHighlighted}
-                        hinted={isHinted}
-                      />
-                      {isAnchor && (
-                        <span
-                          className="pointer-events-none absolute -top-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-2 border-[#a16207] bg-[#fde047] px-1.5 py-0.5 font-display text-[11px] font-bold leading-none text-[#713f12] shadow-[0_3px_10px_rgba(113,63,18,0.45)] animate-bounce"
-                          aria-hidden="true"
-                        >
-                          <Hand className="h-3 w-3 shrink-0" />
-                          <span>×{hintClusterCount}</span>
-                        </span>
-                      )}
-                    </button>
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full border-2 shadow-sm transition-transform ${
+                          reached
+                            ? 'scale-110 border-[#b45309] bg-[#facc15]'
+                            : 'border-[#c4b5fd] bg-white'
+                        }`}
+                      >
+                        <Star
+                          className={`h-3 w-3 ${
+                            reached
+                              ? 'fill-[#92400e] text-[#92400e]'
+                              : 'fill-[#ede9fe] text-[#a78bfa]'
+                          }`}
+                        />
+                      </span>
+                    </div>
                   );
-                })
-              )}
+                })}
+              </div>
+
+              <div className="relative mt-1.5 h-3.5 w-full text-[10px] font-extrabold tabular-nums">
+                <span
+                  className={`absolute top-0 -translate-x-1/2 whitespace-nowrap ${
+                    currentStars >= 1 ? 'text-[#15803d]' : 'text-[#6d28d9]'
+                  }`}
+                  style={{ left: `${star1Pct}%` }}
+                >
+                  {stage.targetScore}
+                </span>
+                <span
+                  className={`absolute top-0 -translate-x-1/2 whitespace-nowrap ${
+                    currentStars >= 2 ? 'text-[#15803d]' : 'text-[#6d28d9]'
+                  }`}
+                  style={{ left: `${star2Pct}%` }}
+                >
+                  {stage.par2}
+                </span>
+                <span
+                  className={`absolute right-0 top-0 whitespace-nowrap ${
+                    currentStars >= 3 ? 'text-[#15803d]' : 'text-[#6d28d9]'
+                  }`}
+                >
+                  {stage.par3}
+                </span>
+              </div>
             </div>
 
-            {hasActiveHint && !ended && (
-              <p className="flex items-center gap-1.5 rounded-2xl border-2 border-[#eab308] bg-[#fef08a] px-3.5 py-1.5 text-center text-xs font-extrabold text-[#713f12] shadow-sm sm:text-sm">
-                <Lightbulb className="h-4 w-4 shrink-0 fill-[#fde047] text-[#a16207]" />
-                <span>
-                  {fmt(t.colorPop.hintTapPrompt, {
-                    count: hintClusterCount,
-                    points: hintPoints,
-                  })}
-                </span>
-              </p>
-            )}
+            {/* Zero-scroll auto-fitted board container */}
+            <div
+              ref={boardWrapRef}
+              className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5"
+            >
+              <div
+                className="grid shrink-0 rounded-[24px] border-3 border-[#c4b5fd] bg-[#f5f3ff]/92 p-2 shadow-[0_8px_0_#a78bfa,0_14px_24px_rgba(76,29,149,0.16)]"
+                style={{
+                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(90vw, 360px)',
+                  height: boardFit.height > 0 ? `${boardFit.height}px` : 'min(90vw, 360px)',
+                  gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${stage.rows}, minmax(0, 1fr))`,
+                  gap:
+                    stage.cols >= 8 || stage.rows >= 8
+                      ? '2.5px'
+                      : stage.cols >= 7 || stage.rows >= 7
+                        ? '3px'
+                        : '4px',
+                }}
+                onMouseLeave={() => setHoveredKeys(new Set())}
+              >
+                {board.map((rowArr, r) =>
+                  rowArr.map((tile, c) => {
+                    const key = `${r},${c}`;
+                    if (!tile) {
+                      return (
+                        <div
+                          key={`empty-${stage.id}-${boardGen}-${r}-${c}`}
+                          className="h-full w-full rounded-lg bg-white/35"
+                          aria-hidden="true"
+                        />
+                      );
+                    }
+                    if (isFixedStone(tile)) {
+                      return (
+                        <button
+                          key={`${stage.id}-${boardGen}-${tile.id}`}
+                          type="button"
+                          onClick={() => handleTilePress(r, c)}
+                          aria-label={t.colorPop.stoneAria}
+                          className="relative h-full w-full cursor-default rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
+                        >
+                          <ColorPopStoneSprite />
+                        </button>
+                      );
+                    }
+                    const isHighlighted = hoveredKeys.has(key);
+                    const isHinted = hintKeys.has(key);
+                    const isAnchor = hintAnchorKey === key;
+                    const dimmed = hasActiveHint && !isHinted;
 
-            {notice && !hasActiveHint && (
-              <p className="rounded-xl bg-[#fff7d6]/95 px-3.5 py-1 text-center text-xs font-extrabold text-[#854d0e] shadow-sm">
-                {notice}
-              </p>
-            )}
+                    return (
+                      <button
+                        key={`${stage.id}-${boardGen}-${tile.id}`}
+                        type="button"
+                        onClick={() => handleTilePress(r, c)}
+                        onMouseEnter={() => {
+                          if (ended || isFixedStone(tile)) return;
+                          const cluster = findConnectedCluster(board, r, c);
+                          setHoveredKeys(
+                            cluster.length >= 2 ? toKeySet(cluster) : new Set()
+                          );
+                        }}
+                        aria-label={fmt(t.colorPop.blockAria, { color: tile.color })}
+                        className={`toy-btn relative h-full w-full rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b] ${
+                          isHinted
+                            ? 'z-20 animate-hint-pop-bounce ring-3 ring-[#facc15] ring-offset-1 ring-offset-[#4c1d95]/40'
+                            : dimmed
+                              ? 'opacity-35 grayscale-[0.25] scale-[0.93]'
+                              : ''
+                        }`}
+                      >
+                        <ColorPopTileSprite
+                          color={tile.color}
+                          highlighted={isHighlighted}
+                          hinted={isHinted}
+                        />
+                        {isAnchor && (
+                          <span
+                            className="pointer-events-none absolute -top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-2 border-[#a16207] bg-[#fde047] px-1.5 py-0.5 font-display text-[10px] font-bold leading-none text-[#713f12] shadow-[0_3px_10px_rgba(113,63,18,0.45)] animate-bounce"
+                            aria-hidden="true"
+                          >
+                            <Hand className="h-3 w-3 shrink-0" />
+                            <span>×{hintClusterCount}</span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Reserved compact slot prevents layout shift/overflow when notices appear */}
+            <div className="flex min-h-[28px] w-full max-w-[520px] shrink-0 items-center justify-center">
+              {hasActiveHint && !ended ? (
+                <p className="flex items-center gap-1.5 rounded-xl border-2 border-[#eab308] bg-[#fef08a] px-3 py-0.5 text-center text-xs font-extrabold text-[#713f12] shadow-sm">
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 fill-[#fde047] text-[#a16207]" />
+                  <span className="truncate">
+                    {fmt(t.colorPop.hintTapPrompt, {
+                      count: hintClusterCount,
+                      points: hintPoints,
+                    })}
+                  </span>
+                </p>
+              ) : notice ? (
+                <p className="truncate rounded-xl bg-[#fff7d6]/95 px-3 py-0.5 text-center text-xs font-extrabold text-[#854d0e] shadow-sm">
+                  {notice}
+                </p>
+              ) : stage.fixedCount > 0 ? (
+                <p className="text-[11px] font-extrabold text-[#5b4d78] tabular-nums">
+                  {fmt(t.colorPop.stonesCount, { count: stage.fixedCount })}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <aside className="flex w-full shrink-0 flex-col items-center gap-2.5 lg:w-68 lg:rounded-[32px] lg:border-2 lg:border-white/85 lg:bg-white/85 lg:p-6 lg:shadow-[0_12px_28px_rgba(76,29,149,0.14)] lg:backdrop-blur-md">

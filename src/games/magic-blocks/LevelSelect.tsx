@@ -96,7 +96,7 @@ export const LevelSelect: React.FC<LevelSelectProps> = ({
                       className="font-display text-2xl font-bold leading-tight"
                       style={{ color: world.badgeText }}
                     >
-                      {worldCopy.name}
+                      {world.id + 1}. {worldCopy.name}
                     </h3>
                     <p className="text-xs font-bold text-[#526056]">
                       {worldCopy.subtitle}

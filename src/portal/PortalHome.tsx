@@ -28,7 +28,7 @@ interface PortalHomeProps {
   memoryMatchStars: number;
   colorPopStars: number;
   unlockedLevel: number;
-  outfit: MiloOutfit;
+  equippedByCharacter: Record<CharacterId, MiloOutfit>;
   muted: boolean;
   musicMuted: boolean;
   onOpenMagicBlocks: () => void;
@@ -61,7 +61,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
   memoryMatchStars,
   colorPopStars,
   unlockedLevel,
-  outfit,
+  equippedByCharacter,
   muted,
   musicMuted,
   onOpenMagicBlocks,
@@ -185,7 +185,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                     facing="DOWN"
                     pushing={false}
                     celebrating={false}
-                    outfit={outfit}
+                    outfit={equippedByCharacter[charId]}
                   />
                 </div>
               ))}
@@ -252,7 +252,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                         facing="DOWN"
                         pushing={false}
                         celebrating={false}
-                        outfit={outfit}
+                        outfit={equippedByCharacter[card.id]}
                       />
                     </div>
                   )}
@@ -282,7 +282,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                         facing="DOWN"
                         pushing={false}
                         celebrating={false}
-                        outfit={outfit}
+                        outfit={equippedByCharacter[card.id]}
                       />
                     </div>
                   </div>

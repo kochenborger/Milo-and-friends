@@ -6,6 +6,8 @@ export interface ColorPopStageDef {
   cols: number;
   rows: number;
   colorCount: number;
+  /** Number of fixed indestructible stone blocks pinned on the board */
+  fixedCount: number;
   moves: number;
   targetScore: number;
   par2: number;
@@ -15,6 +17,8 @@ export interface ColorPopStageDef {
 export interface ColorPopTile {
   id: number;
   color: ColorPopTileColor;
+  /** When true, block is an indestructible fixed stone obstacle */
+  fixed?: boolean;
 }
 
 export interface ColorPopSnapshot {

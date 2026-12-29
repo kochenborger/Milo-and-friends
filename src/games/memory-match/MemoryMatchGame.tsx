@@ -13,8 +13,9 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
 import { MemoryIconSprite, PlayerSprite } from '../../shared/components/Sprites';
+import { useBoardFit } from '../../shared/hooks/useBoardFit';
 import { sound } from '../../shared/sound';
-import { MiloOutfit } from '../../shared/types';
+import { CharacterId, MiloOutfit } from '../../shared/types';
 import {
   areCardsMatching,
   canFlipCard,
@@ -33,7 +34,7 @@ const ROMAN_STEPS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 interface MemoryMatchGameProps {
   starsByStage: Record<number, number>;
   bestMovesByStage: Record<number, number>;
-  outfit: MiloOutfit;
+  equippedByCharacter: Record<CharacterId, MiloOutfit>;
   muted: boolean;
   musicMuted: boolean;
   onStageComplete: (stageId: number, starsEarned: number, moves: number) => number;
@@ -46,7 +47,7 @@ interface MemoryMatchGameProps {
 export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
   starsByStage,
   bestMovesByStage,
-  outfit,
+  equippedByCharacter,
   muted,
   musicMuted,
   onStageComplete,
@@ -63,6 +64,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
   const [hintIds, setHintIds] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [locked, setLocked] = useState(false);
+  const [peeking, setPeeking] = useState(false);
   const [pipMood, setPipMood] = useState<'idle' | 'cheer' | 'win'>('idle');
   const [won, setWon] = useState(false);
   const [showWinModal, setShowWinModal] = useState(false);
@@ -74,6 +76,18 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
   const cheerTimerRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
   const winTimerRef = useRef<number | null>(null);
+  const peekTimerRef = useRef<number | null>(null);
+  const boardWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const boardFit = useBoardFit(
+    boardWrapRef,
+    stage.cols,
+    stage.rows,
+    12,
+    12,
+    520,
+    view === 'PLAY'
+  );
 
   const clearTimers = useCallback(() => {
     if (mismatchTimerRef.current !== null) {
@@ -91,6 +105,10 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
     if (winTimerRef.current !== null) {
       window.clearTimeout(winTimerRef.current);
       winTimerRef.current = null;
+    }
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+      peekTimerRef.current = null;
     }
   }, []);
 
@@ -115,19 +133,26 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       setHintIds([]);
       setMoves(0);
       setLocked(false);
+      setPeeking(target.previewMs > 0);
       setPipMood('idle');
       setWon(false);
       setShowWinModal(false);
       setStarsEarned(0);
       setNewStarsAdded(0);
       setView('PLAY');
+      if (target.previewMs > 0) {
+        peekTimerRef.current = window.setTimeout(() => {
+          setPeeking(false);
+          peekTimerRef.current = null;
+        }, target.previewMs);
+      }
     },
     [clearTimers]
   );
 
   const handleCardPress = useCallback(
     (cardId: number) => {
-      if (won || !canFlipCard(cards, openIds, cardId, locked)) return;
+      if (won || peeking || !canFlipCard(cards, openIds, cardId, locked)) return;
       sound.unlock();
       sound.playFlip();
       setHintIds([]);
@@ -180,11 +205,11 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
         }, 780);
       }
     },
-    [won, cards, openIds, locked, moves, stage, onStageComplete, onCelebrationBurst]
+    [won, peeking, cards, openIds, locked, moves, stage, onStageComplete, onCelebrationBurst]
   );
 
   const handleHint = useCallback(() => {
-    if (won || locked) return;
+    if (won || locked || peeking) return;
     const pair = findHintPairIds(cards);
     if (!pair) return;
     sound.unlock();
@@ -197,7 +222,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       setHintIds([]);
       hintTimerRef.current = null;
     }, 950);
-  }, [won, locked, cards]);
+  }, [won, locked, peeking, cards]);
 
   const handleRestart = useCallback(() => {
     sound.unlock();
@@ -257,7 +282,11 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
               : t.memoryMatch.title}
           </h1>
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#9a3412] tabular-nums">
-            <span>{t.memoryMatch.withPip}</span>
+            <span>
+              {view === 'PLAY'
+                ? fmt(t.common.worldLabel, { world: Math.floor((stage.id - 1) / 6) + 1 })
+                : t.memoryMatch.withPip}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
@@ -318,7 +347,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                     facing="DOWN"
                     pushing={false}
                     celebrating={false}
-                    outfit={outfit}
+                    outfit={equippedByCharacter.pip}
                   />
                 </div>
               )}
@@ -332,7 +361,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                     facing="DOWN"
                     pushing={false}
                     celebrating={false}
-                    outfit={outfit}
+                    outfit={equippedByCharacter.pip}
                   />
                 </div>
                 <div>
@@ -374,6 +403,9 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                         </h3>
                         <p className="text-[11px] font-bold text-[#9a3412] tabular-nums">
                           {sample.id}–{chapterStages[chapterStages.length - 1].id} · {sample.cols}×{sample.rows}
+                          {sample.previewMs > 0
+                            ? ` · ${(sample.previewMs / 1000).toFixed(1)}s`
+                            : ` · ${t.memoryMatch.noPeekLabel}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 text-sm font-extrabold text-[#785100] tabular-nums">
@@ -430,71 +462,84 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
       )}
 
       {view === 'PLAY' && (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-between gap-2 overflow-hidden px-3 pb-3 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-10">
-          <div className="flex w-full flex-1 flex-col items-center justify-center gap-2 lg:max-w-[540px] lg:flex-none">
-            <div className="flex items-center gap-3 text-sm font-extrabold text-[#7c2d12] tabular-nums lg:hidden">
+        <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-8">
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[540px] lg:flex-none lg:justify-center">
+            <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#7c2d12] tabular-nums sm:text-sm lg:hidden">
               <span>
                 {moves} {t.common.flips}
               </span>
               <span aria-hidden="true">·</span>
               <span className="flex items-center gap-1 text-[#9a3412]">
-                <Star className="h-4 w-4 fill-[#fbbf24] text-[#b45309]" />
+                <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
                 {fmt(t.memoryMatch.goalFlips, { par3: stage.par3 })}
               </span>
             </div>
 
             <div
-              className={`grid w-full gap-1.5 rounded-[28px] border-3 border-[#fdba74] bg-[#fff7ed]/90 p-2.5 shadow-[0_10px_0_#ea9a53,0_16px_30px_rgba(124,45,18,0.16)] sm:gap-2.5 sm:p-4 ${
-                stage.rows >= 6
-                  ? 'max-w-[330px] sm:max-w-[360px]'
-                  : stage.rows >= 5
-                    ? 'max-w-[370px] sm:max-w-[400px]'
-                    : 'max-w-[440px]'
-              }`}
-              style={{
-                gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
-              }}
+              ref={boardWrapRef}
+              className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden py-0.5"
             >
-              {cards.map((card) => {
-                const isOpen = openIds.includes(card.id) || hintIds.includes(card.id);
-                const faceUp = card.matched || isOpen;
+              <div
+                className="grid shrink-0 rounded-[24px] border-3 border-[#fdba74] bg-[#fff7ed]/92 p-2 shadow-[0_8px_0_#ea9a53,0_14px_24px_rgba(124,45,18,0.16)]"
+                style={{
+                  width: boardFit.width > 0 ? `${boardFit.width}px` : 'min(90vw, 380px)',
+                  height: boardFit.height > 0 ? `${boardFit.height}px` : 'min(90vw, 320px)',
+                  gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${stage.rows}, minmax(0, 1fr))`,
+                  gap: stage.rows >= 5 || stage.cols >= 5 ? '5px' : '8px',
+                }}
+              >
+                {cards.map((card) => {
+                  const isOpen = peeking || openIds.includes(card.id) || hintIds.includes(card.id);
+                  const faceUp = card.matched || isOpen;
 
-                return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    onClick={() => handleCardPress(card.id)}
-                    aria-label={
-                      faceUp
-                        ? fmt(t.memoryMatch.namedCard, { icon: card.icon })
-                        : t.memoryMatch.hiddenCard
-                    }
-                    className={`memory-card-perspective aspect-square w-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b] rounded-2xl ${
-                      stage.rows >= 6 ? 'min-h-[46px]' : 'min-h-[56px]'
-                    }`}
-                  >
-                    <div
-                      className={`memory-card-inner ${faceUp ? 'is-flipped' : ''}`}
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => handleCardPress(card.id)}
+                      aria-label={
+                        faceUp
+                          ? fmt(t.memoryMatch.namedCard, { icon: card.icon })
+                          : t.memoryMatch.hiddenCard
+                      }
+                      className="memory-card-perspective h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#f59e0b]"
                     >
-                      <div className="memory-card-face flex items-center justify-center rounded-2xl border-3 border-[#c2410c] bg-gradient-to-br from-[#fb923c] to-[#f97316] shadow-[0_4px_0_#9a3412]">
-                        <Star className="h-7 w-7 fill-[#fef08a]/85 text-[#9a3412]/60 sm:h-8 sm:w-8" />
-                      </div>
-
                       <div
-                        className={`memory-card-face memory-card-front flex items-center justify-center rounded-2xl border-3 p-2 shadow-[0_4px_0_#cbd5e1] ${
-                          card.matched
-                            ? 'border-[#22c55e] bg-[#ecfdf5]'
-                            : hintIds.includes(card.id)
-                              ? 'border-[#f59e0b] bg-[#fef9c3]'
-                              : 'border-[#fed7aa] bg-white'
-                        }`}
+                        className={`memory-card-inner ${faceUp ? 'is-flipped' : ''}`}
                       >
-                        <MemoryIconSprite icon={card.icon} outfit={outfit} />
+                        <div className="memory-card-face flex items-center justify-center rounded-xl border-2 border-[#c2410c] bg-gradient-to-br from-[#fb923c] to-[#f97316] shadow-[0_3px_0_#9a3412]">
+                          <Star className="h-[46%] w-[46%] fill-[#fef08a]/85 text-[#9a3412]/60" />
+                        </div>
+
+                        <div
+                          className={`memory-card-face memory-card-front flex items-center justify-center rounded-xl border-2 p-[10%] shadow-[0_3px_0_#cbd5e1] ${
+                            card.matched
+                              ? 'border-[#22c55e] bg-[#ecfdf5]'
+                              : hintIds.includes(card.id)
+                                ? 'border-[#f59e0b] bg-[#fef9c3]'
+                                : 'border-[#fed7aa] bg-white'
+                          }`}
+                        >
+                          <MemoryIconSprite
+                            icon={card.icon}
+                            outfit={equippedByCharacter.pip}
+                            equippedByCharacter={equippedByCharacter}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex min-h-[26px] shrink-0 items-center justify-center">
+              {peeking && (
+                <p className="rounded-xl border-2 border-[#f59e0b] bg-[#fef08a] px-3 py-0.5 text-center text-xs font-extrabold text-[#713f12] shadow-sm">
+                  {t.memoryMatch.peekNotice}
+                </p>
+              )}
             </div>
           </div>
 
@@ -506,7 +551,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                   facing="DOWN"
                   pushing={false}
                   celebrating={pipMood === 'cheer' || pipMood === 'win'}
-                  outfit={outfit}
+                  outfit={equippedByCharacter.pip}
                 />
               </div>
               <div className="text-left lg:text-center">
@@ -532,7 +577,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
             <div className="grid w-full max-w-[300px] grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={won || locked}
+                disabled={won || locked || peeking}
                 onClick={handleHint}
                 className="toy-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ca8a04] bg-[#fef08a] px-3 font-display text-sm font-bold text-[#713f12] shadow-[0_4px_0_#a16207] disabled:opacity-45"
               >
@@ -566,7 +611,7 @@ export const MemoryMatchGame: React.FC<MemoryMatchGameProps> = ({
                 facing="DOWN"
                 pushing={false}
                 celebrating
-                outfit={outfit}
+                outfit={equippedByCharacter.pip}
               />
             </div>
             <p className="mt-1 text-xs font-extrabold text-[#9a3412]">

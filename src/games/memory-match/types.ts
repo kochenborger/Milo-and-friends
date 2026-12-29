@@ -1,6 +1,6 @@
 export type MemoryCardIcon =
-  | 'milo'
   | 'pip'
+  | 'milo'
   | 'luna'
   | 'star'
   | 'heart'
@@ -10,7 +10,10 @@ export type MemoryCardIcon =
   | 'rainbow'
   | 'butterfly'
   | 'cupcake'
-  | 'balloon';
+  | 'balloon'
+  | 'crown'
+  | 'mushroom'
+  | 'berry';
 
 export interface MemoryStageDef {
   id: number;
@@ -18,13 +21,17 @@ export interface MemoryStageDef {
   cols: number;
   rows: number;
   pairs: number;
+  /** Maximum flips allowed to earn 3 stars */
   par3: number;
+  /** Maximum flips allowed to earn 2 stars */
   par2: number;
+  /** Optional opening peek duration in milliseconds (0 = no peek) */
+  previewMs: number;
 }
 
 export interface MemoryCard {
   id: number;
-  pairId: string;
+  pairId: MemoryCardIcon;
   icon: MemoryCardIcon;
   matched: boolean;
 }

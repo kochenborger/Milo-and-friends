@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/context';
+import { useBoardFit } from '../../shared/hooks/useBoardFit';
 import { sound } from '../../shared/sound';
 import { MiloOutfit } from '../../shared/types';
 import { CelebrationModal } from './CelebrationModal';
@@ -88,6 +89,18 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
   const pushTimerRef = useRef<number | null>(null);
   const bumpTimerRef = useRef<number | null>(null);
   const winTimerRef = useRef<number | null>(null);
+  const boardWrapRef = useRef<HTMLDivElement | null>(null);
+
+  // Reserve outer frame chrome (approx 28px horizontally and vertically)
+  const boardFit = useBoardFit(
+    boardWrapRef,
+    parsed.width,
+    parsed.height,
+    36,
+    38,
+    540,
+    view === 'PLAY'
+  );
 
   const clearTimers = useCallback(() => {
     if (walkTimerRef.current !== null) {
@@ -407,7 +420,7 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
   const currentStarsEarned = won ? getStarsForMoves(level, moves) : 0;
 
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full w-full flex-col overflow-hidden">
       <header className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-white/60 bg-white/80 px-3 py-2 backdrop-blur-md sm:px-6">
         <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
           <button
@@ -439,6 +452,8 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
             {fmt(t.magicBlocks.levelLabel, { id: level.id, name: level.name })}
           </h1>
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#4a5d46] tabular-nums">
+            <span>{fmt(t.common.worldLabel, { world: level.world + 1 })}</span>
+            <span aria-hidden="true">·</span>
             <span>{worldCopy.name}</span>
             <span aria-hidden="true">·</span>
             <span>
@@ -482,46 +497,55 @@ export const MagicBlocksGame: React.FC<MagicBlocksGameProps> = ({
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-between gap-2 overflow-hidden px-3 pb-4 pt-2 sm:px-6 sm:pb-5 sm:pt-3 lg:flex-row lg:justify-center lg:gap-12">
-        <div className="flex w-full flex-1 flex-col items-center justify-center gap-2 lg:max-w-[580px] lg:flex-none">
-          <div className="flex items-center gap-3 text-sm font-extrabold text-[#2e482b] tabular-nums lg:hidden">
+      <main className="flex min-h-0 flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden px-3 pb-2.5 pt-2 sm:px-6 lg:flex-row lg:justify-center lg:gap-10">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 lg:h-full lg:max-w-[580px] lg:flex-none lg:justify-center">
+          <div className="flex shrink-0 items-center gap-3 text-xs font-extrabold text-[#2e482b] tabular-nums sm:text-sm lg:hidden">
             <span>
               {moves} {t.common.moves}
             </span>
             <span aria-hidden="true">·</span>
             <span className="flex items-center gap-1 text-[#785100]">
-              <Star className="h-4 w-4 fill-[#fbbf24] text-[#b45309]" />
+              <Star className="h-3.5 w-3.5 fill-[#fbbf24] text-[#b45309]" />
               {fmt(t.magicBlocks.goalShort, { par: level.par3 })}
             </span>
           </div>
 
-          <GameBoard
-            parsed={parsed}
-            theme={theme}
-            player={player}
-            boxes={boxes}
-            facing={facing}
-            pushing={pushing}
-            bumping={bumping}
-            won={won}
-            hintDir={hintDir}
-            deadlockedIds={deadlockedIds}
-            outfit={outfit}
-            onSwipe={handleDirectMove}
-            onTileTap={handleTileTap}
-          />
+          <div
+            ref={boardWrapRef}
+            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+          >
+            <GameBoard
+              parsed={parsed}
+              theme={theme}
+              player={player}
+              boxes={boxes}
+              facing={facing}
+              pushing={pushing}
+              bumping={bumping}
+              won={won}
+              hintDir={hintDir}
+              deadlockedIds={deadlockedIds}
+              outfit={outfit}
+              fitWidth={boardFit.width > 0 ? boardFit.width + 28 : undefined}
+              fitHeight={boardFit.height > 0 ? boardFit.height : undefined}
+              onSwipe={handleDirectMove}
+              onTileTap={handleTileTap}
+            />
+          </div>
 
-          {(deadlockedIds.size > 0 ||
-            hintMessage ||
-            (parsed.colorMatch && moves === 0)) &&
-            !won && (
-              <p className="rounded-xl bg-[#fff7d6]/95 px-3.5 py-1.5 text-center text-xs font-extrabold text-[#854d0e] shadow-sm sm:text-sm">
-                {hintMessage ||
-                  (deadlockedIds.size > 0
-                    ? t.magicBlocks.stuckHint
-                    : t.magicBlocks.colorMatchHint)}
-              </p>
-            )}
+          <div className="flex min-h-[28px] shrink-0 items-center justify-center">
+            {(deadlockedIds.size > 0 ||
+              hintMessage ||
+              (parsed.colorMatch && moves === 0)) &&
+              !won && (
+                <p className="rounded-xl bg-[#fff7d6]/95 px-3 py-0.5 text-center text-xs font-extrabold text-[#854d0e] shadow-sm">
+                  {hintMessage ||
+                    (deadlockedIds.size > 0
+                      ? t.magicBlocks.stuckHint
+                      : t.magicBlocks.colorMatchHint)}
+                </p>
+              )}
+          </div>
         </div>
 
         <aside className="flex w-full shrink-0 flex-col items-center gap-2.5 lg:w-72 lg:rounded-[32px] lg:border-2 lg:border-white/80 lg:bg-white/80 lg:p-6 lg:shadow-[0_12px_28px_rgba(32,58,36,0.14)] lg:backdrop-blur-md">

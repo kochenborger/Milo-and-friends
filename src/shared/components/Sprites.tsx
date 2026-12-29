@@ -5,58 +5,14 @@ import { MemoryCardIcon } from '../../games/memory-match/types';
 import { DEFAULT_OUTFIT } from '../shop';
 import { CharacterId, MiloOutfit, ShopItem } from '../types';
 
-const CHARACTER_PALETTES: Record<
-  CharacterId,
-  {
-    body: string;
-    head: string;
-    stroke: string;
-    innerEar: string;
-    boot: string;
-    bootStroke: string;
-    cheek: string;
-    nose: string;
-    eye: string;
-  }
-> = {
-  milo: {
-    body: '#fff4de',
-    head: '#fff6e6',
-    stroke: '#5d3e24',
-    innerEar: '#f7a8a0',
-    boot: '#8c542a',
-    bootStroke: '#4f2e15',
-    cheek: '#f7a097',
-    nose: '#d95c5c',
-    eye: '#3b2618',
-  },
-  pip: {
-    body: '#f97316',
-    head: '#fb923c',
-    stroke: '#7c2d12',
-    innerEar: '#ffedd5',
-    boot: '#5c2808',
-    bootStroke: '#361402',
-    cheek: '#fdba74',
-    nose: '#2c1406',
-    eye: '#2c1406',
-  },
-  luna: {
-    body: '#c4b5fd',
-    head: '#d8cbff',
-    stroke: '#4c1d95',
-    innerEar: '#f9a8d4',
-    boot: '#7c3aed',
-    bootStroke: '#3b0764',
-    cheek: '#f5b0d5',
-    nose: '#e1638f',
-    eye: '#2e1065',
-  },
-};
+import { ShopItemArt } from './ShopItemArt';
+import { StorybookFriend } from './StorybookFriend';
+
+export { ShopItemArt };
 
 /**
- * Milo (bunny), Pip (fox), and Luna (kitten) sharing the exact same live
- * customizable hats, scarves, outfits, and accessories purchased in the Market.
+ * Milo (bunny), Pip (fox), and Luna (kitten) rendered via the upgraded
+ * StorybookFriend illustration engine with live combinable outfits.
  */
 export const PlayerSprite: React.FC<{
   character?: CharacterId;
@@ -70,592 +26,28 @@ export const PlayerSprite: React.FC<{
   pushing,
   celebrating,
   outfit = DEFAULT_OUTFIT,
-}) => {
-  const species = CHARACTER_PALETTES[character];
-  const flipX = facing === 'LEFT' ? -1 : 1;
-  const lookingDown = facing === 'DOWN';
-  const lookingUp = facing === 'UP';
-
-  const renderOutfitBody = () => {
-    if (outfit.outfit === 'overalls') {
-      return (
-        <g>
-          <path
-            d="M31 67 H69 V79 Q69 87 50 87 Q31 87 31 79 Z"
-            fill="#3b82f6"
-            stroke="#1e3a8a"
-            strokeWidth="2.8"
-          />
-          <rect x="35" y="59" width="7" height="14" rx="3" fill="#3b82f6" stroke="#1e3a8a" strokeWidth="2.4" />
-          <rect x="58" y="59" width="7" height="14" rx="3" fill="#3b82f6" stroke="#1e3a8a" strokeWidth="2.4" />
-          <circle cx="38.5" cy="70" r="2.2" fill="#fde047" />
-          <circle cx="61.5" cy="70" r="2.2" fill="#fde047" />
-          <rect x="44" y="74" width="12" height="8" rx="3" fill="#60a5fa" stroke="#1e3a8a" strokeWidth="2" />
-        </g>
-      );
-    }
-    if (outfit.outfit === 'sweater') {
-      return (
-        <g>
-          <ellipse
-            cx="50"
-            cy="72"
-            rx="21.5"
-            ry="15.5"
-            fill="#a855f7"
-            stroke="#581c87"
-            strokeWidth="3"
-          />
-          <path
-            d="M50 67 L52 71.5 L57 72 L53.2 75.5 L54.2 80 L50 77.6 L45.8 80 L46.8 75.5 L43 72 L48 71.5 Z"
-            fill="#fde047"
-            stroke="#78350f"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-        </g>
-      );
-    }
-    if (outfit.outfit === 'knight') {
-      return (
-        <g>
-          <path
-            d="M30 63 Q50 58 70 63 L67 82 Q50 88 33 82 Z"
-            fill="#cbd5e1"
-            stroke="#334155"
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
-          <path d="M50 63 V84 M33 73 H67" stroke="#f59e0b" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="50" cy="73" r="4" fill="#fde047" stroke="#92400e" strokeWidth="2" />
-        </g>
-      );
-    }
-    return null;
-  };
-
-  const renderScarf = () => {
-    if (outfit.scarf === 'ocean') {
-      return (
-        <g>
-          <path d="M32 61 Q50 70 68 61 Q69 68 50 73 Q31 68 32 61 Z" fill="#0ea5e9" stroke="#0c4a6e" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M44 69 L40 81 L50 76 Z" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="2.5" strokeLinejoin="round" />
-        </g>
-      );
-    }
-    if (outfit.scarf === 'rainbow') {
-      return (
-        <g>
-          <path d="M32 61 Q50 70 68 61 Q69 68 50 73 Q31 68 32 61 Z" fill="#f43f5e" stroke="#4c1d95" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M34 64 Q50 71 66 64" fill="none" stroke="#fde047" strokeWidth="3" />
-          <path d="M36 67 Q50 72 64 67" fill="none" stroke="#38bdf8" strokeWidth="2.6" />
-          <path d="M44 69 L40 81 L50 76 Z" fill="#a855f7" stroke="#4c1d95" strokeWidth="2.4" strokeLinejoin="round" />
-        </g>
-      );
-    }
-    if (outfit.scarf === 'royal') {
-      return (
-        <g>
-          <path d="M27 64 Q18 78 24 89 L42 84 L50 85 L58 84 L76 89 Q82 78 73 64 Z" fill="#be123c" stroke="#4c0519" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M32 61 Q50 70 68 61 Q69 68 50 72 Q31 68 32 61 Z" fill="#e11d48" stroke="#4c0519" strokeWidth="2.8" strokeLinejoin="round" />
-          <circle cx="50" cy="67" r="4.8" fill="#fde047" stroke="#92400e" strokeWidth="2.2" />
-        </g>
-      );
-    }
-    // Default orange scarf
-    return (
-      <g>
-        <path
-          d="M32 61 Q50 70 68 61 Q69 68 50 73 Q31 68 32 61 Z"
-          fill="#f97316"
-          stroke="#7c2d12"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M44 69 L40 80 L50 76 Z"
-          fill="#fb923c"
-          stroke="#7c2d12"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-      </g>
-    );
-  };
-
-  const renderHat = () => {
-    if (outfit.hat === 'sunhat') {
-      return (
-        <g>
-          <ellipse cx="50" cy="36" rx="34" ry="8" fill="#facc15" stroke="#854d0e" strokeWidth="3.2" />
-          <path d="M31 35 Q50 15 69 35 Z" fill="#fde047" stroke="#854d0e" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M33 32 Q50 37 67 32" fill="none" stroke="#ef4444" strokeWidth="4.2" strokeLinecap="round" />
-        </g>
-      );
-    }
-    if (outfit.hat === 'bandana') {
-      return (
-        <g>
-          <path d="M24 41 Q50 22 76 41 Q67 34 50 36 Q33 34 24 41 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M30 35 Q50 27 70 35" fill="none" stroke="#fef2f2" strokeWidth="2.5" strokeDasharray="5 5" />
-          <path d="M74 37 L84 33 L80 42 Z" fill="#f87171" stroke="#7f1d1d" strokeWidth="2.5" strokeLinejoin="round" />
-        </g>
-      );
-    }
-    if (outfit.hat === 'wizard') {
-      return (
-        <g>
-          <ellipse cx="50" cy="37" rx="31" ry="7.5" fill="#4f46e5" stroke="#1e1b4b" strokeWidth="3.2" />
-          <path d="M32 36 L47 6 L68 36 Z" fill="#6366f1" stroke="#1e1b4b" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M47 18 L49 22 L53 22.5 L50 25 L50.8 29 L47 27 L43.2 29 L44 25 L41 22.5 L45 22 Z" fill="#fde047" />
-        </g>
-      );
-    }
-    if (outfit.hat === 'crown') {
-      return (
-        <g>
-          <path
-            d="M30 36 L34 16 L44 26 L50 11 L56 26 L66 16 L70 36 Z"
-            fill="#fbbf24"
-            stroke="#92400e"
-            strokeWidth="3.2"
-            strokeLinejoin="round"
-          />
-          <circle cx="50" cy="27" r="3.4" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.5" />
-          <circle cx="38" cy="29" r="2.5" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="1.2" />
-          <circle cx="62" cy="29" r="2.5" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="1.2" />
-        </g>
-      );
-    }
-    // Default Leaf Explorer Cap
-    return (
-      <g>
-        <path
-          d="M23 41 Q50 18 77 41 Q67 35 50 37 Q33 35 23 41 Z"
-          fill="#58b947"
-          stroke="#2c6b24"
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M32 37 Q50 28 68 37"
-          fill="none"
-          stroke="#8ce06c"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M50 26 Q48 18 43 17 Q47 22 50 26 Z"
-          fill="#76d659"
-          stroke="#2c6b24"
-          strokeWidth="2.2"
-        />
-        <path
-          d="M50 26 Q52 18 57 17 Q53 22 50 26 Z"
-          fill="#76d659"
-          stroke="#2c6b24"
-          strokeWidth="2.2"
-        />
-      </g>
-    );
-  };
-
-  const renderAccessoryOnFace = () => {
-    if (outfit.accessory === 'shades' && !lookingUp) {
-      return (
-        <g>
-          <rect x="31" y="42" width="16" height="10" rx="4" fill="#1e293b" stroke="#0f172a" strokeWidth="2.4" />
-          <rect x="53" y="42" width="16" height="10" rx="4" fill="#1e293b" stroke="#0f172a" strokeWidth="2.4" />
-          <path d="M47 45.5 H53" stroke="#0f172a" strokeWidth="2.8" />
-          <path d="M35 45 L39 45" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-          <path d="M57 45 L61 45" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-        </g>
-      );
-    }
-    if (outfit.accessory === 'flower') {
-      return (
-        <g transform="translate(30 33)">
-          {[0, 72, 144, 216, 288].map((deg) => (
-            <circle
-              key={deg}
-              cx="0"
-              cy="-5.2"
-              r="3.8"
-              fill="#ffffff"
-              stroke="#64748b"
-              strokeWidth="1.2"
-              transform={`rotate(${deg})`}
-            />
-          ))}
-          <circle cx="0" cy="0" r="3.5" fill="#fbbf24" />
-        </g>
-      );
-    }
-    return null;
-  };
-
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      className={`h-full w-full drop-shadow-[0_4px_4px_rgba(62,40,18,0.28)] ${
-        celebrating ? 'animate-happy-bounce' : ''
-      }`}
-      aria-hidden="true"
-    >
-      {/* Ground shadow */}
-      <ellipse cx="50" cy="89" rx="26" ry="7" fill="rgba(48, 35, 16, 0.22)" />
-
-      <g
-        transform={`translate(50 52) scale(${flipX} ${pushing ? 0.94 : 1}) translate(-50 -52)`}
-      >
-        {/* Star Backpack behind body */}
-        {outfit.accessory === 'backpack' && (
-          <g>
-            <rect
-              x="14"
-              y="55"
-              width="20"
-              height="24"
-              rx="8"
-              fill="#f59e0b"
-              stroke="#78350f"
-              strokeWidth="3"
-            />
-            <circle cx="24" cy="67" r="4.5" fill="#fef08a" stroke="#92400e" strokeWidth="1.6" />
-          </g>
-        )}
-
-        {/* Species Ears */}
-        {character === 'milo' && (
-          <g>
-            <ellipse
-              cx="37"
-              cy="21"
-              rx="8.5"
-              ry="16"
-              transform="rotate(-12 37 21)"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-            />
-            <ellipse
-              cx="37"
-              cy="22"
-              rx="4.3"
-              ry="10"
-              transform="rotate(-12 37 22)"
-              fill={species.innerEar}
-            />
-            <ellipse
-              cx="63"
-              cy="21"
-              rx="8.5"
-              ry="16"
-              transform="rotate(12 63 21)"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-            />
-            <ellipse
-              cx="63"
-              cy="22"
-              rx="4.3"
-              ry="10"
-              transform="rotate(12 63 22)"
-              fill={species.innerEar}
-            />
-          </g>
-        )}
-
-        {character === 'pip' && (
-          <g>
-            {/* Pointy Fox Ears with dark tips */}
-            <path
-              d="M27 40 L25 13 L45 29 Z"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path d="M25 13 L26 24 L35 21 Z" fill="#431407" />
-            <path d="M30 34 L29 22 L40 30 Z" fill={species.innerEar} />
-
-            <path
-              d="M73 40 L75 13 L55 29 Z"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path d="M75 13 L74 24 L65 21 Z" fill="#431407" />
-            <path d="M70 34 L71 22 L60 30 Z" fill={species.innerEar} />
-          </g>
-        )}
-
-        {character === 'luna' && (
-          <g>
-            {/* Cute Triangular Kitten Ears */}
-            <path
-              d="M28 42 L30 16 L47 31 Z"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path d="M32 36 L33 23 L42 31 Z" fill={species.innerEar} />
-            <path
-              d="M72 42 L70 16 L53 31 Z"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path d="M68 36 L67 23 L58 31 Z" fill={species.innerEar} />
-          </g>
-        )}
-
-        {/* Species Tails */}
-        {character === 'milo' && (facing === 'LEFT' || facing === 'RIGHT' || lookingUp) && (
-          <circle
-            cx={lookingUp ? 50 : 28}
-            cy={lookingUp ? 76 : 74}
-            r="7.5"
-            fill="#ffffff"
-            stroke={species.stroke}
-            strokeWidth="3"
-          />
-        )}
-
-        {character === 'pip' && (
-          <g>
-            <path
-              d="M32 75 Q14 78 14 60 Q14 48 26 52 Q24 62 34 68 Z"
-              fill="#f97316"
-              stroke={species.stroke}
-              strokeWidth="3.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M14 60 Q14 48 26 52 Q21 57 20 63 Q16 62 14 60 Z"
-              fill="#fff7ed"
-              stroke={species.stroke}
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-          </g>
-        )}
-
-        {character === 'luna' && (
-          <g>
-            <path
-              d="M32 78 Q17 77 18 62 Q19 52 25 53"
-              fill="none"
-              stroke={species.stroke}
-              strokeWidth="8.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M32 78 Q17 77 18 62 Q19 52 25 53"
-              fill="none"
-              stroke="#c4b5fd"
-              strokeWidth="4.2"
-              strokeLinecap="round"
-            />
-            <circle cx="24" cy="53" r="3" fill="#f5f3ff" />
-          </g>
-        )}
-
-        {/* Body */}
-        <ellipse
-          cx="50"
-          cy="71"
-          rx="22"
-          ry="17"
-          fill={species.body}
-          stroke={species.stroke}
-          strokeWidth="3.5"
-        />
-
-        {/* Soft cream belly patch for Pip & Luna */}
-        {outfit.outfit === 'none' && character === 'pip' && (
-          <ellipse cx="50" cy="74" rx="12" ry="10.5" fill="#fff1df" />
-        )}
-        {outfit.outfit === 'none' && character === 'luna' && (
-          <ellipse cx="50" cy="74" rx="11.5" ry="9.5" fill="#f5f3ff" />
-        )}
-
-        {/* Equipped Outfit on body */}
-        {renderOutfitBody()}
-
-        {/* Cute boots / paws */}
-        <ellipse
-          cx="40"
-          cy="86"
-          rx="8"
-          ry="5.5"
-          fill={species.boot}
-          stroke={species.bootStroke}
-          strokeWidth="3"
-        />
-        <ellipse
-          cx="60"
-          cy="86"
-          rx="8"
-          ry="5.5"
-          fill={species.boot}
-          stroke={species.bootStroke}
-          strokeWidth="3"
-        />
-
-        {/* Scarf / Royal Cape */}
-        {renderScarf()}
-
-        {/* Arms pushing */}
-        {pushing ? (
-          <ellipse
-            cx="71"
-            cy="68"
-            rx="8"
-            ry="5.5"
-            fill={species.body}
-            stroke={species.stroke}
-            strokeWidth="3"
-          />
-        ) : (
-          <>
-            <ellipse
-              cx="30"
-              cy="69"
-              rx="6"
-              ry="4.5"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="2.8"
-            />
-            <ellipse
-              cx="70"
-              cy="69"
-              rx="6"
-              ry="4.5"
-              fill={species.body}
-              stroke={species.stroke}
-              strokeWidth="2.8"
-            />
-          </>
-        )}
-
-        {/* Head */}
-        <ellipse
-          cx="50"
-          cy="47"
-          rx="25"
-          ry="21"
-          fill={species.head}
-          stroke={species.stroke}
-          strokeWidth="3.5"
-        />
-
-        {/* Cream fox cheeks mask for Pip */}
-        {character === 'pip' && !lookingUp && (
-          <path
-            d="M27 51 Q39 46 50 56 Q61 46 73 51 Q69 65 50 67 Q31 65 27 51 Z"
-            fill="#fff1df"
-          />
-        )}
-
-        {/* Hat */}
-        {renderHat()}
-
-        {/* Face (hidden when facing strictly up) */}
-        {!lookingUp && (
-          <g transform={`translate(${facing === 'RIGHT' || facing === 'LEFT' ? 4 : 0} ${lookingDown ? 2 : 0})`}>
-            {/* Rosy cheeks */}
-            <ellipse cx="36" cy="53" rx="5" ry="3.2" fill={species.cheek} opacity="0.82" />
-            <ellipse cx="64" cy="53" rx="5" ry="3.2" fill={species.cheek} opacity="0.82" />
-
-            {/* Delicate whiskers for Luna */}
-            {character === 'luna' && (
-              <g stroke={species.stroke} strokeWidth="1.9" strokeLinecap="round" opacity="0.72">
-                <path d="M23 50 L31 51.5 M24 55 L32 54.5" />
-                <path d="M77 50 L69 51.5 M76 55 L68 54.5" />
-              </g>
-            )}
-
-            {/* Happy Eyes */}
-            {celebrating ? (
-              <>
-                <path
-                  d="M38 47 Q42 41 46 47"
-                  fill="none"
-                  stroke={species.eye}
-                  strokeWidth="3.6"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M54 47 Q58 41 62 47"
-                  fill="none"
-                  stroke={species.eye}
-                  strokeWidth="3.6"
-                  strokeLinecap="round"
-                />
-              </>
-            ) : (
-              <>
-                <circle cx="42" cy="46" r="4.1" fill={species.eye} />
-                <circle cx="40.6" cy="44.4" r="1.4" fill="#ffffff" />
-                <circle cx="58" cy="46" r="4.1" fill={species.eye} />
-                <circle cx="56.6" cy="44.4" r="1.4" fill="#ffffff" />
-              </>
-            )}
-
-            {/* Nose & Smile */}
-            <path d="M47.5 50.5 Q50 53 52.5 50.5 Z" fill={species.nose} />
-            <path
-              d={
-                celebrating
-                  ? 'M44 54 Q50 61 56 54 Z'
-                  : 'M45.5 54 Q50 58 54.5 54'
-              }
-              fill={celebrating ? '#f27878' : 'none'}
-              stroke={species.eye}
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        )}
-
-        {/* Accessory overlay (sunglasses / daisy pin) */}
-        {renderAccessoryOnFace()}
-      </g>
-    </svg>
-  );
-};
+}) => (
+  <StorybookFriend
+    character={character}
+    facing={facing}
+    pushing={pushing}
+    celebrating={celebrating}
+    outfit={outfit}
+  />
+);
 
 /**
- * Clean isolated preview of a single shop item on the selected friend inside the Market grid.
+ * Zoomed-in crisp artwork medallion for a single shop item inside the Style Shop grid.
  */
 export const ShopItemPreview: React.FC<{
   item: ShopItem;
   baseOutfit: MiloOutfit;
   character?: CharacterId;
-}> = ({ item, baseOutfit, character = 'milo' }) => {
-  const previewOutfit: MiloOutfit = {
-    ...baseOutfit,
-    [item.category]: item.itemKey,
-  };
-  return (
-    <div className="h-20 w-20 sm:h-24 sm:w-24">
-      <PlayerSprite
-        character={character}
-        facing="DOWN"
-        pushing={false}
-        celebrating={false}
-        outfit={previewOutfit}
-      />
-    </div>
-  );
-};
+}> = ({ item, character = 'milo' }) => (
+  <div className="h-20 w-20 sm:h-24 sm:w-24">
+    <ShopItemArt item={item} character={character} />
+  </div>
+);
 
 const BLOCK_PALETTES: Record<
   BlockVariant,
@@ -1158,15 +550,17 @@ export const WallSprite: React.FC<{ world: WorldId; seed: number }> = ({
 export const MemoryIconSprite: React.FC<{
   icon: MemoryCardIcon;
   outfit: MiloOutfit;
-}> = ({ icon, outfit }) => {
+  equippedByCharacter?: Record<CharacterId, MiloOutfit>;
+}> = ({ icon, outfit, equippedByCharacter }) => {
   if (icon === 'milo' || icon === 'pip' || icon === 'luna') {
+    const resolvedOutfit = equippedByCharacter ? equippedByCharacter[icon] : outfit;
     return (
       <PlayerSprite
         character={icon}
         facing="DOWN"
         pushing={false}
         celebrating={false}
-        outfit={outfit}
+        outfit={resolvedOutfit}
       />
     );
   }
@@ -1268,6 +662,36 @@ export const MemoryIconSprite: React.FC<{
           <ellipse cx="50" cy="41" rx="23" ry="26" fill="#4ade80" stroke="#14532d" strokeWidth="4" />
           <ellipse cx="42" cy="32" rx="6" ry="10" transform="rotate(-20 42 32)" fill="#bbf7d0" opacity="0.8" />
           <path d="M45 65 L50 71 L55 65 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2.5" />
+        </g>
+      )}
+      {icon === 'crown' && (
+        <g>
+          <path d="M18 72 L24 30 L40 48 L50 22 L60 48 L76 30 L82 72 Z" fill="#fbbf24" stroke="#92400e" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="20" y="64" width="60" height="12" rx="5" fill="#f59e0b" stroke="#92400e" strokeWidth="3.5" />
+          <circle cx="50" cy="50" r="6" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.5" />
+          <circle cx="33" cy="53" r="4.5" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="2" />
+          <circle cx="67" cy="53" r="4.5" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="2" />
+        </g>
+      )}
+      {icon === 'mushroom' && (
+        <g>
+          <rect x="38" y="50" width="24" height="32" rx="8" fill="#fef3c7" stroke="#78350f" strokeWidth="4" />
+          <path d="M14 54 Q18 16 50 16 Q82 16 86 54 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="34" cy="36" r="7" fill="#fff7ed" />
+          <circle cx="62" cy="34" r="6" fill="#fff7ed" />
+          <circle cx="49" cy="26" r="4.5" fill="#fff7ed" />
+        </g>
+      )}
+      {icon === 'berry' && (
+        <g>
+          <path d="M50 28 Q42 15 28 18 Q36 28 50 28 Z" fill="#22c55e" stroke="#14532d" strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M50 28 Q58 15 72 18 Q64 28 50 28 Z" fill="#4ade80" stroke="#14532d" strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M22 44 Q22 28 50 28 Q78 28 78 44 Q78 72 50 84 Q22 72 22 44 Z" fill="#f43f5e" stroke="#881337" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="38" cy="46" r="3" fill="#ffe4e6" />
+          <circle cx="60" cy="48" r="3" fill="#ffe4e6" />
+          <circle cx="48" cy="60" r="3" fill="#ffe4e6" />
+          <circle cx="38" cy="65" r="2.5" fill="#ffe4e6" />
+          <circle cx="61" cy="66" r="2.5" fill="#ffe4e6" />
         </g>
       )}
     </svg>
@@ -1442,3 +866,26 @@ export const ColorPopTileSprite: React.FC<{
     </svg>
   );
 };
+
+/**
+ * Indestructible carved garden stone block for Color Pop fixed obstacles.
+ * Clearly distinct in silhouette, texture, and lock emblem from poppable tiles.
+ */
+export const ColorPopStoneSprite: React.FC = () => (
+  <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+    <rect x="6" y="16" width="88" height="78" rx="20" fill="#475569" stroke="#1e293b" strokeWidth="4.5" />
+    <rect x="6" y="7" width="88" height="74" rx="20" fill="#64748b" stroke="#1e293b" strokeWidth="4.5" />
+    <rect x="13" y="13" width="74" height="60" rx="14" fill="#94a3b8" stroke="#475569" strokeWidth="2.5" />
+    {/* Stone cracks & beveled rivets */}
+    <path d="M18 32 L32 39 L28 52 M82 54 L67 48 L72 34" fill="none" stroke="#475569" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+    <circle cx="22" cy="22" r="3.2" fill="#e2e8f0" stroke="#334155" strokeWidth="1.6" />
+    <circle cx="78" cy="22" r="3.2" fill="#e2e8f0" stroke="#334155" strokeWidth="1.6" />
+    <circle cx="22" cy="64" r="3.2" fill="#e2e8f0" stroke="#334155" strokeWidth="1.6" />
+    <circle cx="78" cy="64" r="3.2" fill="#e2e8f0" stroke="#334155" strokeWidth="1.6" />
+    {/* Small moss tuft + center X brace */}
+    <path d="M35 28 L65 58 M65 28 L35 58" stroke="#334155" strokeWidth="5.5" strokeLinecap="round" opacity="0.55" />
+    <rect x="33" y="39" width="34" height="22" rx="6" fill="#475569" stroke="#1e293b" strokeWidth="2.8" />
+    <path d="M43 39 V32 A7 7 0 0 1 57 32 V39" fill="none" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="50" cy="49" r="3.6" fill="#e2e8f0" />
+  </svg>
+);
